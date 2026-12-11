@@ -29,7 +29,7 @@ Cron-job.org'da har 10 daqiqada quyidagi so'rovni yuboring:
 ## Buyruqlar
 
 - `/start` — boshlash
-- `/city Toshkent` — O'zbekiston ichidan shahar qidirish
+- `/regions` — avval viloyat, keyin shahar yoki tumanni tanlash
 - `/gps` — shaxsiy chatda GPS yuborish tugmasi
 - `/map` — saqlangan joyni Telegram xaritasida ko'rsatish
 - `/coords` — saqlangan joy koordinatalarini ko'rsatish
