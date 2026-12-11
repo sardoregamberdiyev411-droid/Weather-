@@ -54,32 +54,52 @@ TheWeatherUz'ni O'zbekiston hududlariga mos, Telegram-first ob-havo platformasig
 - Harorat, seziladigan harorat, yog'in, shamol, namlik, bosim.
 - Keshlangan so'rovlar va provayder limitlarini boshqarish.
 
-### 4. Ogohlantirishlar
-- Kuchli shamol, yog'in, issiq/sovuq va boshqa hodisalar.
-- Rasmiy ogohlantirish manbasi mavjud hududlarda faqat tasdiqlangan ogohlantirish.
-- Takroriy xabarlarni cheklash va foydalanuvchi roziligi bilan obuna.
+### 4. Xavfli ob-havo hodisalari va ogohlantirishlar
+- Kuchli shamol va shamol tezligi/gust ko'rsatkichlari.
+- Kuchli yomg'ir, jala, qor, do'l, momaqaldiroq va chaqmoq xavfi.
+- Haddan tashqari issiq, keskin sovuq, muzlama va tuman.
+- Suv toshqini yoki boshqa xavf haqida faqat vakolatli rasmiy manba ma'lumoti mavjud bo'lsa xabar berish.
+- Prognozga asoslangan xavf signali bilan rasmiy favqulodda ogohlantirishni aniq ajratish; model prognozini rasmiy ogohlantirish deb ko'rsatmaslik.
+- Har bir ogohlantirishda hudud, amal qilish davri, chiqarilgan vaqt, manba va tavsiya etilgan ehtiyot chorasi.
+- Foydalanuvchi/guruh/kanal bo'yicha hodisa turlari va ogohlantirish chegaralarini sozlash.
+- Bir hodisa uchun takroriy xabarlarni birlashtirish, yangilanish yoki bekor qilinishini alohida ko'rsatish.
+**Tugatish mezoni:** ogohlantirishlar hududga mos, manbasi va vaqti ko'rsatilgan, takrorlanishi nazorat qilingan va rasmiy xabarlardan farqlangan bo'ladi.
 
-### 5. Havo sifati va quyosh ma'lumotlari
-- AQI, PM2.5, PM10 va UV indeksi (ma'lumot mavjud bo'lgan joylarda).
-- Quyosh chiqishi/botishi.
-- Har bir ko'rsatkichning manbasi va yangilanish vaqti.
+### 5. Ekologik ma'lumotlar va quyosh ko'rsatkichlari
+- AQI (indeks turi va rangli/toifali izoh bilan), PM2.5 va PM10 konsentratsiyasi.
+- UV indeksi va xavfsiz ta'sirlanish bo'yicha qisqa izoh.
+- Quyosh chiqishi va botishi, kunduz davomiyligi.
+- Ma'lumot mavjud bo'lmagan hududda taxminiy qiymatni o'ylab topmaslik; "ma'lumot mavjud emas" deb ko'rsatish.
+- AQI shkalasi, birliklar, manba, o'lchov/prognoz turi va yangilangan vaqtni aniq ko'rsatish.
+- Ekologik ma'lumotlarni ob-havo prognozidan alohida keshlash va provayder limitlarini boshqarish.
+**Tugatish mezoni:** AQI, PM2.5, PM10, UV, quyosh chiqishi/botishi manba va vaqt belgisi bilan ko'rsatiladi; qamrov bo'lmagan joyda noto'g'ri qiymat chiqarilmaydi.
 
 ### 6. Xaritalar
 - Yog'ingarchilik/radar qatlami, agar hudud va litsenziya bo'yicha ishonchli provayder topilsa.
 - Joylashuv markerlari va xarita orqali nuqta tanlash.
 - Xarita ma'lumotining vaqt tamg'asi.
 
-### 7. Telegram tajribasi
-- O'zbek, rus, ingliz tillari.
-- Shaxsiy chat, guruh va kanal uchun mustaqil sozlamalar.
-- Post shablonlari, rasmli prognoz, yuborish jadvali.
-- Kanal administratorlari uchun sodda ulash/boshqarish oqimi.
+### 7. Telegram platformasi
+- To'liq o'zbek, rus va ingliz tillari: menyu, tugma, xatolik, prognoz, ogohlantirish va admin xabarlari.
+- Shaxsiy chat, guruh va kanalni alohida manzil sifatida boshqarish; har birida mustaqil hudud, til, jadval va faol/to'xtatilgan holat.
+- Bir chatga bir nechta hudud qo'shish va bitta xabarda yoki alohida postlarda ko'rsatish.
+- Har 10 daqiqalik avtomatik postni sozlanadigan jadvalga aylantirish; keraksiz takroriy postlarni oldini olish.
+- Kanalni ulash, bot admin huquqini tekshirish, kanal egasi/admini tomonidan tasdiqlash va kanal sozlamalarini shaxsiy chatdan boshqarish.
+- Ob-havo, 24 soatlik prognoz, haftalik prognoz, ekologik ko'rsatkich va xavf ogohlantirishi uchun alohida post shablonlari.
+- Telegram rate limit, retry_after, xabar uzunligi va yuborish xatolarini boshqarish.
+**Tugatish mezoni:** private/group/channel rejimlari bir-birining sozlamasini buzmaydi; uch til to'liq; ko'p hudud va rejalashtirilgan postlar barqaror ishlaydi.
 
-### 8. Admin panel va analitika
-- Foydalanuvchi, chat, kanal va hudud statistikasi.
-- Cron/deploy/API holati va xatolar jurnali.
-- Admin autentifikatsiyasi va rollar.
-- Sozlamalarni xavfsiz boshqarish.
+### 8. Web admin panel va monitoring
+- Alohida himoyalangan web admin panel; faqat ruxsat berilgan admin ID/rollar kira oladi.
+- Foydalanuvchilar, shaxsiy chatlar, guruhlar, kanallar va faol hududlar ro'yxati.
+- Kunlik/haftalik/oylik statistika: foydalanuvchilar, faol manzillar, yuborilgan postlar, ogohlantirishlar va xatolar.
+- Kanal/guruhni vaqtincha to'xtatish, qayta yoqish, hududini va tilini boshqarish.
+- API holati: so'nggi muvaffaqiyatli so'rov, 429/5xx xatolari, javob vaqti, kesh samaradorligi va provayder qamrovi.
+- Cron holati: oxirgi ishga tushish, keyingi rejalashtirilgan vaqt, yuborilgan/muvaffaqiyatsiz xabarlar.
+- Xatolar jurnali: vaqt, modul, chat identifikatori (keraksiz shaxsiy ma'lumotlarsiz), xato turi va kuzatish identifikatori.
+- Admin amallari auditi; token va maxfiy kalitlarni panelda hech qachon ochiq ko'rsatmaslik.
+- Xavfsiz autentifikatsiya, CSRF himoyasi, rate limit va sessiya muddati.
+**Tugatish mezoni:** admin foydalanuvchi/chat/kanalni ko'ra oladi va boshqaradi, statistika va API/cron/xato holatini kuzatadi; maxfiy ma'lumotlar himoyalangan.
 
 ### 9. Production tayyorgarligi
 - Avtomatik testlar, backup/restore, monitoring.
