@@ -30,7 +30,7 @@ Cron-job.org'da har 10 daqiqada quyidagi so'rovni yuboring:
 
 - `/start` — boshlash
 - `/city Toshkent` — O'zbekiston ichidan shahar qidirish
-- `/addchannel @kanal` — shaxsiy chatdan kanal ulash (bot kanal administratori bo'lishi shart)
+- `/addchannel @kanal Toshkent` — shaxsiy chatdan kanal ulash va shaharni aniq ko'rsatish (bot kanal administratori bo'lishi shart)
 - `/pause` va `/resume` — joriy chat xabarlarini to'xtatish yoki qayta yoqish
 - `/destinations` — ulangan manzillar ro'yxati
 
