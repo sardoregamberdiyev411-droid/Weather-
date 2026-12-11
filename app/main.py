@@ -214,10 +214,16 @@ async def addchannel(message: Message):
             "Bu buyruqni bot bilan shaxsiy chatda yuboring."
         )
 
-    username = (message.text or "").partition(" ")[2].strip()
-    if not username.startswith("@"):
+    parts = (message.text or "").split(maxsplit=2)
+    if len(parts) < 3 or not parts[1].startswith("@"):
         return await message.answer(
-            "Masalan: /addchannel @my_channel"
+            "Kanal va shaharni birga yozing: /addchannel @my_channel Toshkent"
+        )
+    username = parts[1]
+    city_query = parts[2].strip()
+    if not city_query:
+        return await message.answer(
+            "Kanal uchun shaharni ham kiriting: /addchannel @my_channel Toshkent"
         )
 
     try:
@@ -238,9 +244,12 @@ async def addchannel(message: Message):
                 "Siz kanal administratori bo‘lishingiz kerak."
             )
 
-        results = await search_cities(channel.title)
+        results = await search_cities(city_query)
         if not results:
-            results = await search_cities("Toshkent")
+            return await message.answer(
+                "Kiritilgan shahar O‘zbekistondan topilmadi. "
+                "Shahar nomini tekshirib qayta urinib ko‘ring."
+            )
 
         await message.answer(
             f"«{channel.title}» uchun O‘zbekiston shahrini tanlang:",
