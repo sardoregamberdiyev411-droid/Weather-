@@ -31,11 +31,15 @@ TheWeatherUz'ni O'zbekiston hududlariga mos, Telegram-first ob-havo platformasig
 **Tugatish mezoni:** deploydan keyin bot ishlaydi, cron autentifikatsiyasi va xato holatlari sinovdan o'tadi.
 
 ### 1. O'zbekiston geografik katalogi
-- 14 ma'muriy birlikni alohida ko'rsatish.
-- Viloyat → tuman/shahar → aholi punkti tanlash.
-- Samarqand shahri va Samarqand viloyatini alohida saqlash.
-- Rasmiy/ishonchli geografik manbadan katalog va koordinatalarni tekshirish.
-**Tugatish mezoni:** hududlar chalkashmaydi, tanlangan joy koordinatasi to'g'ri saqlanadi.
+- Qoraqalpog'iston Respublikasi, 12 viloyat va Toshkent shahrini alohida ma'muriy birlik sifatida ko'rsatish.
+- Tanlash oqimi: mamlakat → viloyat/respublika/Toshkent shahri → tuman yoki mustaqil shahar → (keyingi kengayish) shaharcha/mahalla.
+- Har bir viloyat tarkibidagi barcha amaldagi tumanlar va viloyatga bo'ysunuvchi shaharlarni kiritish.
+- Samarqand shahri va Samarqand viloyatini, shuningdek Kattaqo'rg'on shahri va Kattaqo'rg'on tumanini alohida saqlash.
+- Rasmiy Milliy statistika qo'mitasi SIAT ma'lumotidagi 2026-yil kesimidan foydalanish: tumanlar ko'rsatkichi O'zbekiston bo'yicha 177 ta; shaharlar alohida birlik sifatida ham ko'rsatiladi.
+- Katalogda har bir hudud uchun yagona ID, ota-hudud IDsi, toifa, ko'rsatiladigan nom, geokodlash so'rovi va tasdiqlangan koordinata bo'lishi kerak.
+- Geokodlash natijalarini faqat tanlangan viloyat/tuman bilan mos kelsa qabul qilish; nomdosh joylarni boshqa viloyatlardan aralashtirmaslik.
+- Dastlab viloyat/tuman/shahar darajasi; mahalla va qishloq/shaharchalar alohida ishonchli koordinata manbasi topilgach qo'shiladi.
+**Tugatish mezoni:** har bir ma'muriy birlik to'g'ri ota-hudud ostida chiqadi, shahar va tuman nomdoshlari chalkashmaydi, tanlangan joy koordinatasi tekshiriladi.
 
 ### 2. Joylashuv va shaxsiy sozlamalar
 - Telegram GPS yuborish.
