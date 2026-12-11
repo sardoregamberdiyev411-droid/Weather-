@@ -32,6 +32,7 @@ bot = Bot(cfg.bot_token)
 dp = Dispatcher()
 db = Database(cfg.db_path)
 pending = {}
+region_targets = {}
 cron_lock = asyncio.Lock()
 
 
@@ -95,7 +96,7 @@ async def start(message: Message):
         "🗺 Xaritada hudud: /map • Koordinatalar: /coords\n"
         "🕒 24 soat + 7 kunlik prognoz: /forecast\n"
         "📆 14 kunlik prognoz: /forecast14\n"
-        "📢 Kanal ulash: /addchannel @kanal Toshkent\n"
+        "📢 Kanal ulash: /addchannel @kanal\n"
         "(Bot kanal administratori bo‘lishi kerak.)\n\n"
         "Ob-havo xabarlari har 10 daqiqada yuboriladi."
     )
@@ -219,6 +220,11 @@ async def regions_command(message: Message):
         member = await bot.get_chat_member(message.chat.id, message.from_user.id)
         if member.status not in ("administrator", "creator"):
             return await message.answer("Guruh hududini faqat administrator tanlay oladi.")
+    region_targets[(message.from_user.id, message.chat.id)] = {
+        "target_id": message.chat.id,
+        "target_type": message.chat.type,
+        "title": message.chat.title or message.from_user.full_name,
+    }
     await message.answer(
         "🇺🇿 O‘zbekiston hududlaridan birini tanlang:",
         reply_markup=regions_keyboard(),
@@ -241,6 +247,13 @@ async def choose_region(callback: CallbackQuery):
         region = REGIONS[index]
     except (ValueError, IndexError):
         return await callback.answer("Hudud topilmadi. Qayta urinib ko‘ring.", show_alert=True)
+    key = (callback.from_user.id, callback.message.chat.id)
+    if key not in region_targets:
+        region_targets[key] = {
+            "target_id": callback.message.chat.id,
+            "target_type": callback.message.chat.type,
+            "title": callback.message.chat.title or callback.from_user.full_name,
+        }
     await callback.message.edit_text(
         f"📍 {region['name']}\nTuman yoki shaharni tanlang:",
         reply_markup=areas_keyboard(index),
@@ -289,23 +302,30 @@ async def choose_area(callback: CallbackQuery):
     item = exact[0]
     latitude, longitude = float(item["latitude"]), float(item["longitude"])
     title = f"{area_name}, {region['name']}"
+    key = (callback.from_user.id, callback.message.chat.id)
+    target_state = region_targets.pop(key, {
+        "target_id": callback.message.chat.id,
+        "target_type": callback.message.chat.type,
+        "title": callback.message.chat.title or callback.from_user.full_name,
+    })
+    target_id = target_state["target_id"]
     await db.save(
-        callback.message.chat.id,
-        callback.message.chat.type,
-        title,
+        target_id,
+        target_state["target_type"],
+        target_state["title"],
         title,
         latitude,
         longitude,
         callback.from_user.id,
     )
     await callback.answer("Hudud saqlandi")
-    delivered = await send_weather(callback.message.chat.id, title, latitude, longitude)
-    if delivered:
-        await callback.message.answer(f"✅ {title} saqlandi. Ob-havo ma’lumoti yuborildi.")
-    else:
-        await callback.message.answer(
-            f"✅ {title} tanlandi, lekin hozir prognoz olinmadi. Keyinroq qayta urinib ko‘ring."
-        )
+    delivered = await send_weather(target_id, title, latitude, longitude)
+    confirmation = (
+        f"✅ {title} saqlandi. Ob-havo ma’lumoti yuborildi."
+        if delivered else
+        f"✅ {title} saqlandi, lekin hozir prognoz olinmadi. Keyinroq urinib ko‘ring."
+    )
+    await callback.message.answer(confirmation)
 
 
 
@@ -379,20 +399,14 @@ async def addchannel(message: Message):
             "Bu buyruqni bot bilan shaxsiy chatda yuboring."
         )
 
-    parts = (message.text or "").split(maxsplit=2)
-    if len(parts) < 3 or not parts[1].startswith("@"):
+    parts = (message.text or "").split(maxsplit=1)
+    if len(parts) != 2 or not parts[1].startswith("@"):
         return await message.answer(
-            "Kanal va shaharni birga yozing: /addchannel @my_channel Toshkent"
-        )
-    username = parts[1]
-    city_query = parts[2].strip()
-    if not city_query:
-        return await message.answer(
-            "Kanal uchun shaharni ham kiriting: /addchannel @my_channel Toshkent"
+            "Foydalanish: /addchannel @kanal"
         )
 
     try:
-        channel = await bot.get_chat(username)
+        channel = await bot.get_chat(parts[1])
         me = await bot.me()
         bot_member = await bot.get_chat_member(channel.id, me.id)
         if bot_member.status != "administrator":
@@ -400,31 +414,21 @@ async def addchannel(message: Message):
                 "Avval botni kanalga administrator qiling."
             )
 
-        owner = await bot.get_chat_member(
-            channel.id,
-            message.from_user.id,
-        )
+        owner = await bot.get_chat_member(channel.id, message.from_user.id)
         if owner.status not in ("administrator", "creator"):
             return await message.answer(
                 "Siz kanal administratori bo‘lishingiz kerak."
             )
 
-        results = await search_cities(city_query)
-        if not results:
-            return await message.answer(
-                "Kiritilgan shahar O‘zbekistondan topilmadi. "
-                "Shahar nomini tekshirib qayta urinib ko‘ring."
-            )
-
+        region_targets[(message.from_user.id, message.chat.id)] = {
+            "target_id": channel.id,
+            "target_type": "channel",
+            "title": channel.title,
+        }
         await message.answer(
-            f"«{channel.title}» uchun O‘zbekiston shaharlaridan birini tanlang:",
-            reply_markup=keyboard(
-                results,
-                message.from_user.id,
-                message.chat.id,
-                channel.id,
-                "channel",
-            ),
+            f"«{channel.title}» kanali uchun avval viloyatni, "
+            "keyin shahar yoki tumanni tanlang:",
+            reply_markup=regions_keyboard(),
         )
     except Exception:
         log.exception("Channel setup error")
