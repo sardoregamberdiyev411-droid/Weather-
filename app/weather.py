@@ -89,27 +89,74 @@ async def search_cities(name):
     return unique[:8]
 
 
-async def get_weather(lat, lon):
-    params = {
-        "latitude": lat,
-        "longitude": lon,
-        "current": (
-            "temperature_2m,relative_humidity_2m,apparent_temperature,"
-            "precipitation,weather_code,wind_speed_10m"
-        ),
-        "daily": (
-            "temperature_2m_max,temperature_2m_min,"
-            "precipitation_probability_max"
-        ),
-        "forecast_days": 1,
-        "timezone": "auto",
-    }
+import asyncio
+import time
 
-    timeout = aiohttp.ClientTimeout(total=20)
-    async with aiohttp.ClientSession(timeout=timeout) as session:
-        async with session.get(API, params=params) as response:
-            response.raise_for_status()
-            return await response.json()
+# Bir xil joy uchun takroriy so‘rovlarni kamaytiruvchi xotira keshi.
+_WEATHER_CACHE = {}
+_WEATHER_LOCKS = {}
+_WEATHER_CACHE_TTL = 600
+_WEATHER_SEMAPHORE = asyncio.Semaphore(2)
+
+
+async def get_weather(lat, lon):
+    cache_key = (round(float(lat), 3), round(float(lon), 3))
+    now = time.monotonic()
+    cached = _WEATHER_CACHE.get(cache_key)
+    if cached and now - cached["saved_at"] < _WEATHER_CACHE_TTL:
+        return cached["data"]
+
+    lock = _WEATHER_LOCKS.setdefault(cache_key, asyncio.Lock())
+    async with lock:
+        now = time.monotonic()
+        cached = _WEATHER_CACHE.get(cache_key)
+        if cached and now - cached["saved_at"] < _WEATHER_CACHE_TTL:
+            return cached["data"]
+
+        params = {
+            "latitude": lat,
+            "longitude": lon,
+            "current": (
+                "temperature_2m,relative_humidity_2m,apparent_temperature,"
+                "precipitation,weather_code,wind_speed_10m"
+            ),
+            "daily": (
+                "temperature_2m_max,temperature_2m_min,"
+                "precipitation_probability_max"
+            ),
+            "forecast_days": 1,
+            "timezone": "auto",
+        }
+
+        timeout = aiohttp.ClientTimeout(total=25, connect=10)
+        async with _WEATHER_SEMAPHORE:
+            async with aiohttp.ClientSession(timeout=timeout) as session:
+                for attempt in range(4):
+                    try:
+                        async with session.get(API, params=params) as response:
+                            if response.status == 429 or response.status >= 500:
+                                if attempt == 3:
+                                    response.raise_for_status()
+                                retry_after = response.headers.get("Retry-After")
+                                try:
+                                    delay = float(retry_after) if retry_after else 2 ** attempt
+                                except ValueError:
+                                    delay = 2 ** attempt
+                                await asyncio.sleep(min(max(delay, 1), 30))
+                                continue
+                            response.raise_for_status()
+                            data = await response.json()
+                            _WEATHER_CACHE[cache_key] = {
+                                "saved_at": time.monotonic(),
+                                "data": data,
+                            }
+                            return data
+                    except (aiohttp.ClientError, asyncio.TimeoutError):
+                        if attempt == 3:
+                            raise
+                        await asyncio.sleep(min(2 ** attempt, 8))
+
+        raise RuntimeError("Ob-havo xizmatidan javob olinmadi")
 
 
 def format_weather(city, data):
