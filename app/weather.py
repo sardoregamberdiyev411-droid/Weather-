@@ -202,7 +202,7 @@ def format_forecast(city, data, days=7):
     start = next((i for i, stamp in enumerate(times) if stamp >= now), 0)
     end = min(start + 24, len(times))
     if end > start:
-        lines.append("\\n<b>⏱ Keyingi 24 soat</b>")
+        lines.append("\n<b>⏱ Keyingi 24 soat</b>")
         for i in range(start, end):
             stamp = str(times[i])
             hour = stamp[-5:] if len(stamp) >= 5 else stamp
@@ -218,7 +218,7 @@ def format_forecast(city, data, days=7):
 
     daily_times = daily.get("time") or []
     if daily_times:
-        lines.append("\\n<b>🗓 Kunlik prognoz</b>")
+        lines.append("\n<b>🗓 Kunlik prognoz</b>")
         count = min(days, len(daily_times))
         for i in range(count):
             date = daily_times[i]
@@ -238,11 +238,11 @@ def format_forecast(city, data, days=7):
 
     if days > 7:
         lines.append(
-            "\\n<i>Eslatma: 8–14 kunlik prognozning noaniqligi "
+            "\n<i>Eslatma: 8–14 kunlik prognozning noaniqligi "
             "odatda yuqoriroq bo‘ladi.</i>"
         )
     lines.append(
-        "\\n<i>Manba: Open-Meteo model prognozi. "
+        "\n<i>Manba: Open-Meteo model prognozi. "
         "Stansiyaning bevosita kuzatuvi yoki rasmiy ogohlantirish emas.</i>"
     )
-    return "\\n".join(lines)
+    return "\n".join(lines)
