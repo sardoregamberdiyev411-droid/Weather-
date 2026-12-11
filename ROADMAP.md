@@ -49,9 +49,11 @@ TheWeatherUz'ni O'zbekiston hududlariga mos, Telegram-first ob-havo platformasig
 - Vaqt zonasi va til sozlamalari.
 
 ### 3. Prognoz markazi
-- Joriy sharoit, soatlik 24/48 soatlik prognoz.
-- 7 va 14 kunlik prognoz.
-- Harorat, seziladigan harorat, yog'in, shamol, namlik, bosim.
+- Hozirgi ob-havo va soatbay prognoz: kamida keyingi 24 soat.
+- 7 kunlik va 14 kunlik prognoz; 14 kunlik davrda noaniqlik oshishini foydalanuvchiga tushuntirish.
+- Harorat, seziladigan harorat, namlik, shamol tezligi/yo'nalishi va kuchayishi, yomg'ir/qor/yog'ingarchilik miqdori va ehtimoli, atmosfera bosimi.
+- Kunlik eng yuqori/past harorat va quyosh chiqishi/botishi.
+- Ko'rsatkichlar uchun birlik, vaqt zonasi, manba va oxirgi yangilanish vaqti.
 - Keshlangan so'rovlar va provayder limitlarini boshqarish.
 
 ### 4. Xavfli ob-havo hodisalari va ogohlantirishlar
@@ -75,9 +77,11 @@ TheWeatherUz'ni O'zbekiston hududlariga mos, Telegram-first ob-havo platformasig
 **Tugatish mezoni:** AQI, PM2.5, PM10, UV, quyosh chiqishi/botishi manba va vaqt belgisi bilan ko'rsatiladi; qamrov bo'lmagan joyda noto'g'ri qiymat chiqarilmaydi.
 
 ### 6. Xaritalar
-- Yog'ingarchilik/radar qatlami, agar hudud va litsenziya bo'yicha ishonchli provayder topilsa.
-- Joylashuv markerlari va xarita orqali nuqta tanlash.
-- Xarita ma'lumotining vaqt tamg'asi.
+- O'zbekiston xaritasi va tanlangan hudud/foydalanuvchi GPS nuqtasi markerlari.
+- GPS koordinatalari (kenglik/uzunlik) va xaritadan nuqta tanlash.
+- Yomg'ir va qor qatlamlari; radar animatsiyasi faqat ishonchli, litsenziyasi mos va O'zbekistonni qamrab oluvchi provayder mavjud bo'lsa.
+- Xarita qatlamlari uchun vaqt tamg'asi, qamrov chegarasi va manba.
+- Radar mavjud bo'lmasa, uni jonli radar deb ko'rsatmaslik; model prognoz qatlamini alohida belgilash.
 
 ### 7. Telegram platformasi
 - To'liq o'zbek, rus va ingliz tillari: menyu, tugma, xatolik, prognoz, ogohlantirish va admin xabarlari.
