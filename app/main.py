@@ -7,6 +7,8 @@ from aiohttp import web
 from aiogram import Bot, Dispatcher, F
 from aiogram.enums import ChatType
 from aiogram.filters import Command, CommandStart
+from html import escape
+
 from aiogram.types import (
     Message,
     CallbackQuery,
@@ -65,7 +67,7 @@ async def send_weather(chat_id, city, lat, lon):
     data = await get_weather(lat, lon)
     await bot.send_message(
         chat_id,
-        format_weather(city, data),
+        format_weather(escape(city), data),
         parse_mode="HTML",
     )
 
@@ -347,6 +349,42 @@ async def resume(message: Message):
         )
     await db.active(message.chat.id, True)
     await message.answer("▶️ Avtomatik xabarlar yoqildi.")
+
+
+async def set_channel_active(message: Message, active: bool):
+    if message.chat.type != ChatType.PRIVATE:
+        return await message.answer(
+            "Kanal xabarlarini boshqarish uchun bot bilan shaxsiy chatdan foydalaning."
+        )
+    parts = (message.text or "").split(maxsplit=1)
+    if len(parts) != 2 or not parts[1].startswith("@"):
+        action = "/resumechannel" if active else "/pausechannel"
+        return await message.answer(f"Foydalanish: {action} @kanal")
+    try:
+        channel = await bot.get_chat(parts[1])
+        me = await bot.me()
+        bot_member = await bot.get_chat_member(channel.id, me.id)
+        if bot_member.status != "administrator":
+            return await message.answer("Bot kanal administratori bo‘lishi kerak.")
+        owner = await bot.get_chat_member(channel.id, message.from_user.id)
+        if owner.status not in ("administrator", "creator"):
+            return await message.answer("Bu amalni faqat kanal administratori bajarishi mumkin.")
+        await db.active(channel.id, active)
+        state = "yoqildi" if active else "to‘xtatildi"
+        await message.answer(f"«{channel.title}» kanalida avtomatik xabarlar {state}.")
+    except Exception:
+        log.exception("Channel schedule update failed")
+        await message.answer("Kanalni tekshirib bo‘lmadi. Username va admin huquqlarini tekshiring.")
+
+
+@dp.message(Command("pausechannel"))
+async def pause_channel(message: Message):
+    await set_channel_active(message, False)
+
+
+@dp.message(Command("resumechannel"))
+async def resume_channel(message: Message):
+    await set_channel_active(message, True)
 
 
 @dp.message(Command("destinations"))
