@@ -303,14 +303,39 @@ async def pick(callback: CallbackQuery):
         )
 
 
+async def can_manage_destination(message: Message) -> bool:
+    if message.chat.type == ChatType.PRIVATE:
+        return True
+    if message.chat.type in (ChatType.GROUP, ChatType.SUPERGROUP):
+        if not message.from_user:
+            return False
+        member = await bot.get_chat_member(
+            message.chat.id,
+            message.from_user.id,
+        )
+        return member.status in ("administrator", "creator")
+    # Kanal sozlamalari hozircha shaxsiy boshqaruv oqimida amalga oshiriladi.
+    return False
+
+
 @dp.message(Command("pause"))
 async def pause(message: Message):
+    if not await can_manage_destination(message):
+        return await message.answer(
+            "Avtomatik xabarlarni faqat shaxsiy chat egasi yoki "
+            "guruh administratori boshqara oladi."
+        )
     await db.active(message.chat.id, False)
     await message.answer("⏸ Avtomatik xabarlar to‘xtatildi.")
 
 
 @dp.message(Command("resume"))
 async def resume(message: Message):
+    if not await can_manage_destination(message):
+        return await message.answer(
+            "Avtomatik xabarlarni faqat shaxsiy chat egasi yoki "
+            "guruh administratori boshqara oladi."
+        )
     await db.active(message.chat.id, True)
     await message.answer("▶️ Avtomatik xabarlar yoqildi.")
 
