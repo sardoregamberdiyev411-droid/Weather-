@@ -19,6 +19,15 @@ class RegionCatalogTests(unittest.TestCase):
         region = next(item for item in REGIONS if item["id"] == "to")
         self.assertIn("Toshkent tumani", region["districts"])
 
+    def test_tashkent_city_uses_siat_spelling(self):
+        region = next(item for item in REGIONS if item["id"] == "ts")
+        self.assertIn("Sirg‘ali tumani", region["districts"])
+        self.assertNotIn("Sergeli tumani", region["districts"])
+
+    def test_catalog_has_175_named_districts(self):
+        count = sum(len(region["districts"]) for region in REGIONS)
+        self.assertEqual(count, 175)
+
     def test_samarkand_city_and_district_are_separate(self):
         region = next(item for item in REGIONS if item["id"] == "sa")
         self.assertIn("Samarqand shahri", region["cities"])
