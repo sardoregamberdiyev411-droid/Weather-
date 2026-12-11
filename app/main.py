@@ -1,8 +1,9 @@
-import asyncio,logging
+import asyncio,logging,os
 from aiogram import Bot,Dispatcher,F
 from aiogram.enums import ChatType
 from aiogram.filters import Command,CommandStart
 from aiogram.types import Message,CallbackQuery,InlineKeyboardMarkup,InlineKeyboardButton
+from aiohttp import web
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from .config import load_config
 from .database import Database
@@ -18,7 +19,7 @@ def keyboard(results,user_id,request_chat_id,target_id,target_type):
     return InlineKeyboardMarkup(inline_keyboard=rows)
 async def send_weather(chat_id,city,lat,lon): await bot.send_message(chat_id,format_weather(city,await get_weather(lat,lon)),parse_mode='HTML')
 @dp.message(CommandStart())
-async def start(m:Message): await m.answer('Assalomu alaykum! 🌦 TheWeatherUz\nShahar tanlash: /city Toshkent\nKanal ulash: /addchannel @kanal (bot kanal administratori bo‘lishi kerak). Ob-havo har 10 daqiqada yuboriladi.')
+async def start(m:Message): await m.answer('Assalomu alaykum! 🌦 TheWeatherUz\\nShahar tanlash: /city Toshkent\\nKanal ulash: /addchannel @kanal (bot kanal administratori bo‘lishi kerak). Ob-havo har 10 daqiqada yuboriladi.')
 @dp.message(Command('city'))
 async def city(m:Message):
     q=(m.text or '').partition(' ')[2].strip()
@@ -64,14 +65,22 @@ async def destinations(m:Message):
     if m.chat.type!=ChatType.PRIVATE: return
     rows=await db.list()
     if not rows: return await m.answer('Ulangan manzillar yo‘q.')
-    await m.answer('Ulangan manzillar:\n'+'\n'.join(f"• {x['title']} — {x['city']} ({'faol' if x['active'] else 'to‘xtatilgan'})" for x in rows))
+    await m.answer('Ulangan manzillar:\\n'+'\\n'.join(f"• {x['title']} — {x['city']} ({'faol' if x['active'] else 'to‘xtatilgan'})" for x in rows))
 async def scheduled():
     for row in await db.list(True):
         try: await send_weather(row['chat_id'],row['city'],row['lat'],row['lon']); await asyncio.sleep(.05)
         except Exception: log.exception('Send failed: %s',row['chat_id'])
+async def health(_request): return web.Response(text='TheWeatherUz is running',status=200)
 async def main():
-    await db.init(); scheduler=AsyncIOScheduler(); scheduler.add_job(scheduled,'interval',minutes=cfg.interval,id='weather',max_instances=1,coalesce=True); scheduler.start()
-    log.info('TheWeatherUz started; interval=%s',cfg.interval)
+    await db.init()
+    app=web.Application()
+    app.router.add_get('/health',health)
+    runner=web.AppRunner(app); await runner.setup()
+    site=web.TCPSite(runner,'0.0.0.0',int(os.getenv('PORT','10000')))
+    await site.start()
+    scheduler=AsyncIOScheduler(); scheduler.add_job(scheduled,'interval',minutes=cfg.interval,id='weather',max_instances=1,coalesce=True); scheduler.start()
+    log.info('TheWeatherUz started; interval=%s; HTTP health endpoint ready',cfg.interval)
     try: await dp.start_polling(bot)
-    finally: scheduler.shutdown(wait=False); await bot.session.close()
+    finally:
+        scheduler.shutdown(wait=False); await runner.cleanup(); await bot.session.close()
 if __name__=='__main__': asyncio.run(main())
