@@ -21,7 +21,7 @@ from aiogram.types import (
 
 from .config import load_config
 from .database import Database
-from .weather import search_cities, get_weather, format_weather
+from .weather import search_cities, get_weather, format_weather, format_forecast
 from .regions import REGIONS
 
 logging.basicConfig(level=logging.INFO)
@@ -298,6 +298,36 @@ async def choose_area(callback: CallbackQuery):
             f"✅ {title} tanlandi, lekin hozir prognoz olinmadi. Keyinroq qayta urinib ko‘ring."
         )
 
+
+
+
+async def send_forecast(message: Message, days: int):
+    destination = await db.get(message.chat.id)
+    if not destination:
+        return await message.answer(
+            "Avval hudud tanlang: /regions yoki /city Toshkent"
+        )
+    try:
+        data = await get_weather(destination["lat"], destination["lon"])
+        await message.answer(
+            format_forecast(escape(destination["city"]), data, days),
+            parse_mode="HTML",
+        )
+    except Exception:
+        log.exception("Forecast request failed for chat_id=%s", message.chat.id)
+        await message.answer(
+            "Prognozni olishda vaqtinchalik muammo yuz berdi. Keyinroq urinib ko‘ring."
+        )
+
+
+@dp.message(Command("forecast"))
+async def forecast(message: Message):
+    await send_forecast(message, 7)
+
+
+@dp.message(Command("forecast14"))
+async def forecast14(message: Message):
+    await send_forecast(message, 14)
 
 @dp.message(Command("city"))
 async def city(message: Message):
