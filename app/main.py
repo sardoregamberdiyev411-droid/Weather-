@@ -22,6 +22,7 @@ from aiogram.types import (
 from .config import load_config
 from .database import Database
 from .weather import search_cities, get_weather, format_weather
+from .regions import REGIONS
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("theweatheruz")
@@ -89,7 +90,7 @@ async def send_weather(chat_id, city, lat, lon):
 async def start(message: Message):
     await message.answer(
         "Assalomu alaykum! 🌦 TheWeatherUz\n\n"
-        "🏙 Shahar tanlash: /city Toshkent\n"
+        "🗺 Hududlar katalogi: /regions\n🏙 Tezkor shahar qidiruvi: /city Toshkent\n"
         "📍 GPS orqali joylashuv: /gps\n"
         "📢 Kanal ulash: /addchannel @kanal Toshkent\n"
         "(Bot kanal administratori bo‘lishi kerak.)\n\n"
@@ -177,6 +178,125 @@ async def receive_gps(message: Message):
         location.latitude,
         location.longitude,
     )
+
+
+
+def regions_keyboard():
+    rows = []
+    for index, region in enumerate(REGIONS):
+        rows.append([InlineKeyboardButton(
+            text=region["name"][:60],
+            callback_data=f"region:{index}",
+        )])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def areas_keyboard(region_index):
+    region = REGIONS[region_index]
+    rows = []
+    areas = region["cities"] + region["districts"]
+    for index, name in enumerate(areas):
+        rows.append([InlineKeyboardButton(
+            text=name[:60],
+            callback_data=f"area:{region_index}:{index}",
+        )])
+    rows.append([InlineKeyboardButton(text="⬅️ Hududlar ro‘yxati", callback_data="regions:back")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+@dp.message(Command("regions"))
+async def regions_command(message: Message):
+    if message.chat.type in (ChatType.GROUP, ChatType.SUPERGROUP):
+        member = await bot.get_chat_member(message.chat.id, message.from_user.id)
+        if member.status not in ("administrator", "creator"):
+            return await message.answer("Guruh hududini faqat administrator tanlay oladi.")
+    await message.answer(
+        "🇺🇿 O‘zbekiston hududlaridan birini tanlang:",
+        reply_markup=regions_keyboard(),
+    )
+
+
+@dp.callback_query(F.data == "regions:back")
+async def regions_back(callback: CallbackQuery):
+    await callback.message.edit_text(
+        "🇺🇿 O‘zbekiston hududlaridan birini tanlang:",
+        reply_markup=regions_keyboard(),
+    )
+    await callback.answer()
+
+
+@dp.callback_query(F.data.startswith("region:"))
+async def choose_region(callback: CallbackQuery):
+    try:
+        index = int(callback.data.split(":")[1])
+        region = REGIONS[index]
+    except (ValueError, IndexError):
+        return await callback.answer("Hudud topilmadi. Qayta urinib ko‘ring.", show_alert=True)
+    await callback.message.edit_text(
+        f"📍 {region['name']}\nTuman yoki shaharni tanlang:",
+        reply_markup=areas_keyboard(index),
+    )
+    await callback.answer()
+
+
+@dp.callback_query(F.data.startswith("area:"))
+async def choose_area(callback: CallbackQuery):
+    try:
+        _, region_raw, area_raw = callback.data.split(":")
+        region_index, area_index = int(region_raw), int(area_raw)
+        region = REGIONS[region_index]
+        areas = region["cities"] + region["districts"]
+        area_name = areas[area_index]
+    except (ValueError, IndexError):
+        return await callback.answer("Hudud topilmadi. Qayta urinib ko‘ring.", show_alert=True)
+
+    # Hozircha katalog tanlovi va koordinata aniqlash alohida:
+    # geokoder ota-viloyatga mos kelmagan natijani hech qachon qabul qilmaymiz.
+    query_name = area_name.replace(" shahri", "").replace(" tumani", "")
+    try:
+        matches = await search_cities(query_name)
+    except Exception:
+        log.exception("Administrative area geocoding failed")
+        matches = []
+
+    region_key = region["name"].replace(" viloyati", "").replace(" Respublikasi", "").casefold()
+    valid = [
+        item for item in matches
+        if region_key in str(item.get("admin1") or "").casefold()
+        or region_key in str(item.get("admin2") or "").casefold()
+    ]
+    exact = [
+        item for item in valid
+        if str(item.get("name") or "").casefold() == query_name.casefold()
+    ]
+    if not exact:
+        await callback.answer("Koordinata hali tasdiqlanmagan", show_alert=True)
+        return await callback.message.answer(
+            f"«{area_name}» katalogda bor, ammo uning koordinatasi "
+            f"«{region['name']}» bo‘yicha ishonchli tasdiqlanmadi. "
+            "Noto‘g‘ri prognoz yubormaslik uchun joy saqlanmadi."
+        )
+
+    item = exact[0]
+    latitude, longitude = float(item["latitude"]), float(item["longitude"])
+    title = f"{area_name}, {region['name']}"
+    await db.save(
+        callback.message.chat.id,
+        callback.message.chat.type,
+        title,
+        title,
+        latitude,
+        longitude,
+        callback.from_user.id,
+    )
+    await callback.answer("Hudud saqlandi")
+    delivered = await send_weather(callback.message.chat.id, title, latitude, longitude)
+    if delivered:
+        await callback.message.answer(f"✅ {title} saqlandi. Ob-havo ma’lumoti yuborildi.")
+    else:
+        await callback.message.answer(
+            f"✅ {title} tanlandi, lekin hozir prognoz olinmadi. Keyinroq qayta urinib ko‘ring."
+        )
 
 
 @dp.message(Command("city"))
