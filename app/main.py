@@ -29,6 +29,17 @@ pending = {}
 cron_lock = asyncio.Lock()
 
 
+def place_label(item):
+    city_name = str(item.get("name") or "").strip()
+    region_name = str(item.get("admin1") or "").strip()
+    region_key = region_name.casefold().replace(" viloyati", "").strip()
+    if city_name.casefold() == region_key:
+        return f"{city_name} shahri"
+    if region_name:
+        return f"{city_name}, {region_name}"
+    return city_name
+
+
 def keyboard(results, user_id, request_chat_id, target_id, target_type):
     pending[(user_id, request_chat_id)] = {
         "results": results,
@@ -37,11 +48,7 @@ def keyboard(results, user_id, request_chat_id, target_id, target_type):
     }
     rows = []
     for i, item in enumerate(results):
-        label = ", ".join(
-            str(value)
-            for value in (item.get("name"), item.get("admin1"))
-            if value
-        )
+        label = place_label(item)
         rows.append([
             InlineKeyboardButton(
                 text=label[:60],
@@ -179,11 +186,7 @@ async def pick(callback: CallbackQuery):
 
     try:
         item = state["results"][int(callback.data.split(":")[1])]
-        name = ", ".join(
-            str(value)
-            for value in (item.get("name"), item.get("admin1"), "O‘zbekiston")
-            if value
-        )
+        name = place_label(item)
         target = state["target_id"]
         latitude = float(item["latitude"])
         longitude = float(item["longitude"])
