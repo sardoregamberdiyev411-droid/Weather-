@@ -76,7 +76,7 @@ async def start(message: Message):
         "Assalomu alaykum! 🌦 TheWeatherUz\n\n"
         "🏙 Shahar tanlash: /city Toshkent\n"
         "📍 GPS orqali joylashuv: /gps\n"
-        "📢 Kanal ulash: /addchannel @kanal\n"
+        "📢 Kanal ulash: /addchannel @kanal Toshkent\n"
         "(Bot kanal administratori bo‘lishi kerak.)\n\n"
         "Ob-havo xabarlari har 10 daqiqada yuboriladi."
     )
