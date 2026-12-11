@@ -38,7 +38,8 @@ TheWeatherUz'ni O'zbekiston hududlariga mos, Telegram-first ob-havo platformasig
 - Qoraqalpog'iston Respublikasi uchun: respublika → uning tumanlari va tegishli shaharlar.
 - Har bir tuman va shahar alohida tanlanadi; nomdosh joylar boshqa viloyatlardan aralashtirilmaydi.
 - Samarqand shahri va Samarqand tumani, Kattaqo'rg'on shahri va Kattaqo'rg'on tumani alohida birliklar bo'ladi.
-- Rasmiy SIAT/MHOBT klassifikatori va ma'muriy-hududiy davlat reyestriga tayangan holda ro'yxat tuziladi; har bir yozuvda yagona kod, ota-hudud kodi, birlik turi, nomi va ob-havo koordinatasi saqlanadi.
+- SIATning 2026-yil 12-iyunda yangilangan 2.01.01.0036 'Tumanlar' jadvali asosiy tekshiruv manbasi: https://siat.stat.uz/data/307/ . Unda respublika bo‘yicha 177 ko‘rsatkichi bor; joriy bot katalogida 175 ta nomlangan tuman yozuvi bor. Namangan shahri qatorida 2 ta ichki birlik hisoblangan, ammo jadval ularning nomlarini bermaydi; MHOBT bo‘yicha nomlari tasdiqlanmaguncha taxmin qilib qo‘shilmaydi.
+- Har bir yozuvda yagona MHOBT kodi, ota-hudud kodi, birlik turi, nomi va ob-havo koordinatasi saqlanishi kerak.
 - Geokodlash natijasi tanlangan ota-hududga mosligi tekshirilgandan keyingina qabul qilinadi.
 - Qidiruv ham qo'shiladi, lekin u bosqichma-bosqich ro'yxat tanlashning o'rnini bosmaydi.
 **Tugatish mezoni:** 14 ta hudud alohida ko'rinadi; ulardan biri tanlanganda faqat uning ichki rasmiy birliklari chiqadi; tanlangan tuman/shahar uchun to'g'ri koordinata va prognoz olinadi.
