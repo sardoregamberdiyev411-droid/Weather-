@@ -1,23 +1,45 @@
 # TheWeatherUz
 
-Telegram ob-havo boti. Shaxsiy chat, guruh va kanallarda ishlaydi; har bir manzil o'z shahrini tanlaydi va ob-havo xabarlarini 10 daqiqada oladi.
+Telegram ob-havo boti. Shaxsiy chat, guruh va kanallarda ishlaydi. Har bir manzil o'z shahrini tanlaydi.
 
-## O'rnatish
+## Ishga tushirish
 
-Python 3.11 yoki yangiroq versiya kerak. Virtual muhit yarating, requirements.txt paketlarini o'rnating, .env.example faylidan .env nusxa oling va BotFather tokenini faqat .env ichiga kiriting. Ishga tushirish: python -m app.main
+Python 3.11 yoki yangiroq versiya kerak. `requirements.txt` paketlarini o'rnating, `.env.example` faylidan `.env` nusxa oling va BotFather tokenini faqat `.env` ichiga kiriting. Ishga tushirish: `python -m app.main`.
+
+## Render sozlamalari
+
+- Service turi: **Web Service**
+- Build Command: `pip install -r requirements.txt`
+- Start Command: `python -m app.main`
+- Environment: `BOT_TOKEN`, `CRON_SECRET`, `DB_PATH=data/weather.db`, `UPDATE_INTERVAL_MINUTES=10`
+
+`CRON_SECRET` uchun uzun, tasodifiy maxfiy qiymat belgilang. Uni GitHub'ga joylamang.
+
+## Cron-job.org
+
+Cron-job.org'da har 10 daqiqada quyidagi so'rovni yuboring:
+
+- URL: `https://YOUR-RENDER-SERVICE.onrender.com/cron`
+- Method: `POST`
+- Header: `X-Cron-Secret: YOUR_CRON_SECRET`
+- Body: bo'sh
+
+`GET /health` faqat xizmat holatini tekshiradi va ob-havo yubormaydi. `POST /cron` esa faol manzillarga ob-havo xabarini yuboradi. Himoya uchun to'g'ri `X-Cron-Secret` headeri shart.
 
 ## Buyruqlar
 
-- /start — boshlash
-- /city Toshkent — shahar tanlash
-- /addchannel @kanal — shaxsiy chatdan kanal ulash (bot kanal administratori bo'lishi shart)
-- /pause va /resume — joriy chat xabarlarini to'xtatish yoki qayta yoqish
-- /destinations — ulangan manzillar ro'yxati
+- `/start` — boshlash
+- `/city Toshkent` — O'zbekiston ichidan shahar qidirish
+- `/addchannel @kanal` — shaxsiy chatdan kanal ulash (bot kanal administratori bo'lishi shart)
+- `/pause` va `/resume` — joriy chat xabarlarini to'xtatish yoki qayta yoqish
+- `/destinations` — ulangan manzillar ro'yxati
 
 Guruh shahrini faqat guruh administratori o'zgartira oladi.
 
-## Aniqlik
+## Aniqlik va saqlash
 
-Hozirgi manba Open-Meteo prognoz modeli. Joriy qiymatlar har doim ham meteorologik stansiyadan olingan bevosita kuzatuv emas; bot xabarda buni aniq belgilaydi. 10 daqiqa — bot yuborish jadvali, provayder yangilanish chastotasi emas.
+Ob-havo manbasi Open-Meteo prognoz modeli. Joriy qiymatlar har doim ham meteorologik stansiyadan olingan bevosita kuzatuv emas; bot buni xabarda ko'rsatadi. Cron-job yuborish chastotasini belgilaydi, provayder ma'lumotlari esa o'z yangilanish jadvaliga ega.
 
-Tokenni GitHub'ga joylamang. SQLite ma'lumotlar bazasi data/ ichida saqlanadi va Git'dan chiqarilgan.
+Render bepul xizmatidagi fayl tizimi doimiy saqlash kafolatiga ega emas. Xizmat qayta yaratilsa, SQLite bazasidagi ulangan manzillar yo'qolishi mumkin. Barqaror ishlatish uchun doimiy disk yoki tashqi ma'lumotlar bazasi kerak bo'ladi.
+
+Bot tokeni va cron maxfiy kalitini hech qachon GitHub'ga joylamang.
