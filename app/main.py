@@ -90,7 +90,7 @@ async def send_weather(chat_id, city, lat, lon):
 async def start(message: Message):
     await message.answer(
         "Assalomu alaykum! 🌦 TheWeatherUz\n\n"
-        "🗺 Hududlar katalogi: /regions\n🏙 Tezkor shahar qidiruvi: /city Toshkent\n"
+        "🗺 Hududlar katalogi: /regions\n"
         "📍 GPS orqali joylashuv: /gps\n"
         "🗺 Xaritada hudud: /map • Koordinatalar: /coords\n"
         "🕒 24 soat + 7 kunlik prognoz: /forecast\n"
@@ -314,7 +314,7 @@ async def send_forecast(message: Message, days: int):
     destination = await db.get(message.chat.id)
     if not destination:
         return await message.answer(
-            "Avval hudud tanlang: /regions yoki /city Toshkent"
+            "Avval hudud tanlang: /regions"
         )
     try:
         data = await get_weather(destination["lat"], destination["lon"])
@@ -371,49 +371,6 @@ async def forecast(message: Message):
 @dp.message(Command("forecast14"))
 async def forecast14(message: Message):
     await send_forecast(message, 14)
-
-@dp.message(Command("city"))
-async def city(message: Message):
-    query = (message.text or "").partition(" ")[2].strip()
-    if not query:
-        return await message.answer(
-            "Shahar nomini yozing: /city Toshkent"
-        )
-
-    if message.chat.type in (ChatType.GROUP, ChatType.SUPERGROUP):
-        member = await bot.get_chat_member(
-            message.chat.id,
-            message.from_user.id,
-        )
-        if member.status not in ("administrator", "creator"):
-            return await message.answer(
-                "Guruh shahrini faqat administrator o‘zgartira oladi."
-            )
-
-    try:
-        results = await search_cities(query)
-    except Exception:
-        log.exception("Geocoding error")
-        return await message.answer(
-            "Shahar qidirishda xatolik. Keyinroq urinib ko‘ring."
-        )
-
-    if not results:
-        return await message.answer(
-            "O‘zbekistondan shahar topilmadi. Nomini tekshirib qayta urinib ko‘ring."
-        )
-
-    await message.answer(
-        "O‘zbekiston shaharlaridan birini tanlang:",
-        reply_markup=keyboard(
-            results,
-            message.from_user.id,
-            message.chat.id,
-            message.chat.id,
-            message.chat.type,
-        ),
-    )
-
 
 @dp.message(Command("addchannel"))
 async def addchannel(message: Message):
