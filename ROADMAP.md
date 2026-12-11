@@ -31,16 +31,17 @@ TheWeatherUz'ni O'zbekiston hududlariga mos, Telegram-first ob-havo platformasig
 **Tugatish mezoni:** deploydan keyin bot ishlaydi, cron autentifikatsiyasi va xato holatlari sinovdan o'tadi.
 
 ### 1. O'zbekiston geografik katalogi
-- Qoraqalpog'iston Respublikasi, 12 viloyat va Toshkent shahrini alohida ma'muriy birlik sifatida ko'rsatish.
-- Tanlash oqimi: mamlakat → viloyat/respublika/Toshkent shahri → tuman yoki mustaqil shahar → (keyingi kengayish) shaharcha/mahalla.
-- Har bir viloyat tarkibidagi barcha amaldagi tumanlar va viloyatga bo'ysunuvchi shaharlarni kiritish.
-- Samarqand shahri va Samarqand viloyatini, shuningdek Kattaqo'rg'on shahri va Kattaqo'rg'on tumanini alohida saqlash.
-- Rasmiy Milliy statistika qo'mitasi SIAT ma'lumotidagi 2026-yil kesimidan foydalanish: tumanlar ko'rsatkichi O'zbekiston bo'yicha 177 ta; shaharlar alohida birlik sifatida ham ko'rsatiladi.
-- Katalogda har bir hudud uchun yagona ID, ota-hudud IDsi, toifa, ko'rsatiladigan nom, geokodlash so'rovi va tasdiqlangan koordinata bo'lishi kerak.
-- Geokodlash natijalarini faqat tanlangan viloyat/tuman bilan mos kelsa qabul qilish; nomdosh joylarni boshqa viloyatlardan aralashtirmaslik.
-- Dastlab viloyat/tuman/shahar darajasi; mahalla va qishloq/shaharchalar alohida ishonchli koordinata manbasi topilgach qo'shiladi.
-**Tugatish mezoni:** har bir ma'muriy birlik to'g'ri ota-hudud ostida chiqadi, shahar va tuman nomdoshlari chalkashmaydi, tanlangan joy koordinatasi tekshiriladi.
-
+- Birinchi ekranda 14 ta yuqori darajadagi hudud alohida tugma sifatida ko'rsatiladi: Qoraqalpog'iston Respublikasi, 12 viloyat va Toshkent shahri.
+- Foydalanuvchi bitta hududni tanlagach, faqat shu hududga tegishli ichki ma'muriy birliklar ro'yxati ochiladi.
+- Viloyatlar uchun: viloyat → tuman va viloyatga bo'ysunuvchi shahar → (keyingi bosqich) shaharcha/qishloq/mahalla.
+- Toshkent shahri uchun: shahar → uning tumanlari.
+- Qoraqalpog'iston Respublikasi uchun: respublika → uning tumanlari va tegishli shaharlar.
+- Har bir tuman va shahar alohida tanlanadi; nomdosh joylar boshqa viloyatlardan aralashtirilmaydi.
+- Samarqand shahri va Samarqand tumani, Kattaqo'rg'on shahri va Kattaqo'rg'on tumani alohida birliklar bo'ladi.
+- Rasmiy SIAT/MHOBT klassifikatori va ma'muriy-hududiy davlat reyestriga tayangan holda ro'yxat tuziladi; har bir yozuvda yagona kod, ota-hudud kodi, birlik turi, nomi va ob-havo koordinatasi saqlanadi.
+- Geokodlash natijasi tanlangan ota-hududga mosligi tekshirilgandan keyingina qabul qilinadi.
+- Qidiruv ham qo'shiladi, lekin u bosqichma-bosqich ro'yxat tanlashning o'rnini bosmaydi.
+**Tugatish mezoni:** 14 ta hudud alohida ko'rinadi; ulardan biri tanlanganda faqat uning ichki rasmiy birliklari chiqadi; tanlangan tuman/shahar uchun to'g'ri koordinata va prognoz olinadi.
 ### 2. Joylashuv va shaxsiy sozlamalar
 - Telegram GPS yuborish.
 - Joylashuvni o'zgartirish/o'chirish, maxfiylik haqida tushuntirish.
