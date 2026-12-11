@@ -29,7 +29,7 @@ Cron-job.org'da har 10 daqiqada quyidagi so'rovni yuboring:
 ## Buyruqlar
 
 - `/start` — boshlash
-- `/regions` — avval viloyat, keyin shahar yoki tumanni tanlash
+- `/regions` — avval viloyat, keyin shahar yoki tumanni tanlash; Namangan shahri ichida Davlatobod va Yangi Namangan tumanlari alohida
 - `/gps` — shaxsiy chatda GPS yuborish tugmasi
 - `/map` — saqlangan joyni Telegram xaritasida ko'rsatish
 - `/coords` — saqlangan joy koordinatalarini ko'rsatish
