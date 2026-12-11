@@ -211,7 +211,7 @@ async def city(message: Message):
         )
 
     await message.answer(
-        "O‘zbekiston shahrini tanlang:",
+        "O‘zbekiston shaharlaridan birini tanlang:",
         reply_markup=keyboard(
             results,
             message.from_user.id,
@@ -267,7 +267,7 @@ async def addchannel(message: Message):
             )
 
         await message.answer(
-            f"«{channel.title}» uchun O‘zbekiston shahrini tanlang:",
+            f"«{channel.title}» uchun O‘zbekiston shaharlaridan birini tanlang:",
             reply_markup=keyboard(
                 results,
                 message.from_user.id,
@@ -315,10 +315,19 @@ async def pick(callback: CallbackQuery):
             None,
         )
         await callback.answer("Shahar saqlandi")
-        await callback.message.edit_text(
-            f"✅ {name} tanlandi. Avtomatik xabarlar yoqildi."
-        )
-        await send_weather(target, name, latitude, longitude)
+        delivered = await send_weather(target, name, latitude, longitude)
+        if delivered:
+            confirmation = (
+                f"✅ {name} saqlandi. Ob-havo ma’lumoti yuborildi. "
+                "Avtomatik xabarlar yoqilgan."
+            )
+        else:
+            confirmation = (
+                f"✅ {name} saqlandi. Lekin hozir ob-havo ma’lumotini olish "
+                "imkoni bo‘lmadi. Birozdan keyin qayta urinib ko‘ring. "
+                "Avtomatik xabarlar yoqilgan."
+            )
+        await callback.message.edit_text(confirmation)
     except Exception:
         log.exception("City selection error")
         await callback.answer(
