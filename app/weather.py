@@ -1,4 +1,5 @@
 import aiohttp
+import unicodedata
 
 GEO = "https://geocoding-api.open-meteo.com/v1/search"
 API = "https://api.open-meteo.com/v1/forecast"
@@ -28,10 +29,20 @@ CODES = {
 }
 
 
+def _normalize_name(value):
+    value = unicodedata.normalize("NFKD", value or "")
+    return "".join(ch for ch in value.casefold() if ch.isalnum())
+
+
 async def search_cities(name):
+    query = name.strip()
+    normalized_query = _normalize_name(query)
+    if not normalized_query:
+        return []
+
     timeout = aiohttp.ClientTimeout(total=15)
     params = {
-        "name": name,
+        "name": query,
         "count": 20,
         "language": "uz",
         "format": "json",
@@ -43,14 +54,33 @@ async def search_cities(name):
             response.raise_for_status()
             results = (await response.json()).get("results", [])
 
+    # Faqat O'zbekiston natijalarini qoldiramiz.
+    uz_results = [
+        item for item in results
+        if (item.get("country_code") or "").upper() == "UZ"
+    ]
+
+    # Aniq shahar nomi topilsa, boshqa nomdosh joylarni ko'rsatmaymiz.
+    exact = [
+        item for item in uz_results
+        if _normalize_name(item.get("name", "")) == normalized_query
+    ]
+    if exact:
+        candidates = exact
+    else:
+        # Aniq moslik bo'lmasa, faqat so'rov bilan boshlanadigan
+        # shahar/tuman nomlarini qoldiramiz.
+        candidates = [
+            item for item in uz_results
+            if _normalize_name(item.get("name", "")).startswith(normalized_query)
+        ]
+
     unique = []
     seen = set()
-    for item in results:
-        key = (
-            item.get("name", "").casefold(),
-            round(float(item.get("latitude", 0)), 3),
-            round(float(item.get("longitude", 0)), 3),
-        )
+    for item in candidates:
+        name_key = _normalize_name(item.get("name", ""))
+        admin_key = _normalize_name(item.get("admin1", ""))
+        key = (name_key, admin_key)
         if key in seen:
             continue
         seen.add(key)
