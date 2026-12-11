@@ -32,6 +32,7 @@ bot = Bot(cfg.bot_token)
 dp = Dispatcher()
 db = Database(cfg.db_path)
 pending = {}
+region_targets = {}
 cron_lock = asyncio.Lock()
 
 
@@ -205,12 +206,124 @@ def areas_keyboard(region_index):
     rows = []
     areas = region["cities"] + region["districts"]
     for index, name in enumerate(areas):
+        if name in region.get("city_districts", {}):
+            callback_data = f"citydistricts:{region_index}:{index}"
+        else:
+            callback_data = f"area:{region_index}:{index}"
         rows.append([InlineKeyboardButton(
             text=name[:60],
-            callback_data=f"area:{region_index}:{index}",
+            callback_data=callback_data,
         )])
     rows.append([InlineKeyboardButton(text="⬅️ Hududlar ro‘yxati", callback_data="regions:back")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+
+def city_districts_keyboard(region_index, city_index):
+    region = REGIONS[region_index]
+    city_name = region["cities"][city_index]
+    districts = region.get("city_districts", {}).get(city_name, [])
+    rows = [
+        [InlineKeyboardButton(
+            text=name[:60],
+            callback_data=f"cityarea:{region_index}:{city_index}:{index}",
+        )]
+        for index, name in enumerate(districts)
+    ]
+    rows.append([InlineKeyboardButton(
+        text="⬅️ Shahar va tumanlar",
+        callback_data=f"region:{region_index}",
+    )])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+@dp.callback_query(F.data.startswith("citydistricts:"))
+async def open_city_districts(callback: CallbackQuery):
+    try:
+        _, region_raw, city_raw = callback.data.split(":")
+        region_index, city_index = int(region_raw), int(city_raw)
+        region = REGIONS[region_index]
+        city_name = region["cities"][city_index]
+        districts = region.get("city_districts", {}).get(city_name)
+        if not districts:
+            raise ValueError("No city districts")
+    except (ValueError, IndexError, KeyError):
+        return await callback.answer("Shahar bo‘linmalari topilmadi.", show_alert=True)
+
+    await callback.message.edit_text(
+        f"📍 {city_name}\nIchki tumanni tanlang:",
+        reply_markup=city_districts_keyboard(region_index, city_index),
+    )
+    await callback.answer()
+
+
+@dp.callback_query(F.data.startswith("cityarea:"))
+async def choose_city_district(callback: CallbackQuery):
+    try:
+        _, region_raw, city_raw, district_raw = callback.data.split(":")
+        region_index, city_index, district_index = (
+            int(region_raw), int(city_raw), int(district_raw)
+        )
+        region = REGIONS[region_index]
+        city_name = region["cities"][city_index]
+        district_name = region["city_districts"][city_name][district_index]
+    except (ValueError, IndexError, KeyError):
+        return await callback.answer("Hudud topilmadi. Qayta urinib ko‘ring.", show_alert=True)
+
+    # Geokoder natijasida aynan ichki tuman ko‘rsatilgan bo‘lishi shart.
+    query_name = district_name.replace(" tumani", "")
+    try:
+        matches = await search_cities(query_name)
+    except Exception:
+        log.exception("City district geocoding failed")
+        matches = []
+
+    region_key = region["name"].replace(" viloyati", "").replace(" Respublikasi", "").casefold()
+    city_key = city_name.replace(" shahri", "").casefold()
+    district_key = query_name.casefold()
+    exact = []
+    for item in matches:
+        admin1 = str(item.get("admin1") or "").casefold()
+        admin2 = str(item.get("admin2") or "").casefold()
+        item_name = str(item.get("name") or "").casefold()
+        if region_key not in admin1 and region_key not in admin2:
+            continue
+        if district_key not in admin2 and district_key not in item_name:
+            continue
+        if item_name != city_key and district_key not in admin2:
+            continue
+        exact.append(item)
+
+    if not exact:
+        await callback.answer("Koordinata hali tasdiqlanmagan", show_alert=True)
+        return await callback.message.answer(
+            f"«{district_name}» nomi rasmiy katalogga qo‘shildi, ammo "
+            f"«{region['name']}» ichida uning koordinatasi geokoder orqali "
+            "mustaqil tasdiqlanmadi. Noto‘g‘ri prognoz yubormaslik uchun joy saqlanmadi."
+        )
+
+    item = exact[0]
+    latitude, longitude = float(item["latitude"]), float(item["longitude"])
+    title = f"{district_name}, {city_name}, {region['name']}"
+    key = (callback.from_user.id, callback.message.chat.id)
+    target_state = region_targets.pop(key, {
+        "target_id": callback.message.chat.id,
+        "target_type": callback.message.chat.type,
+        "title": callback.message.chat.title or callback.from_user.full_name,
+    })
+    target_id = target_state["target_id"]
+    await db.save(
+        target_id, target_state["target_type"], target_state["title"],
+        title, latitude, longitude, callback.from_user.id,
+    )
+    await callback.answer("Ichki tuman saqlandi")
+    delivered = await send_weather(target_id, title, latitude, longitude)
+    confirmation = (
+        f"✅ {title} saqlandi. Ob-havo ma’lumoti yuborildi."
+        if delivered else
+        f"✅ {title} saqlandi, lekin hozir prognoz olinmadi. Keyinroq urinib ko‘ring."
+    )
+    await callback.message.answer(confirmation)
 
 
 @dp.message(Command("regions"))
