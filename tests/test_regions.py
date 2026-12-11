@@ -1,0 +1,31 @@
+import unittest
+
+from app.regions import REGIONS
+
+
+class RegionCatalogTests(unittest.TestCase):
+    def test_has_fourteen_top_level_regions(self):
+        self.assertEqual(len(REGIONS), 14)
+        self.assertEqual(len({region["id"] for region in REGIONS}), 14)
+
+    def test_each_region_has_unique_area_names(self):
+        for region in REGIONS:
+            areas = region["cities"] + region["districts"]
+            with self.subTest(region=region["name"]):
+                self.assertTrue(areas)
+                self.assertEqual(len(areas), len(set(areas)))
+
+    def test_tashkent_region_includes_tashkent_district(self):
+        region = next(item for item in REGIONS if item["id"] == "to")
+        self.assertIn("Toshkent tumani", region["districts"])
+
+    def test_samarkand_city_and_district_are_separate(self):
+        region = next(item for item in REGIONS if item["id"] == "sa")
+        self.assertIn("Samarqand shahri", region["cities"])
+        self.assertIn("Samarqand tumani", region["districts"])
+        self.assertIn("Kattaqo‘rg‘on shahri", region["cities"])
+        self.assertIn("Kattaqo‘rg‘on tumani", region["districts"])
+
+
+if __name__ == "__main__":
+    unittest.main()
