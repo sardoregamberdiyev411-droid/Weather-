@@ -32,7 +32,6 @@ bot = Bot(cfg.bot_token)
 dp = Dispatcher()
 db = Database(cfg.db_path)
 pending = {}
-region_targets = {}
 cron_lock = asyncio.Lock()
 
 
