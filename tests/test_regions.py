@@ -28,6 +28,15 @@ class RegionCatalogTests(unittest.TestCase):
         count = sum(len(region["districts"]) for region in REGIONS)
         self.assertEqual(count, 175)
 
+    def test_namangan_city_districts_are_nested_under_city(self):
+        region = next(item for item in REGIONS if item["id"] == "nm")
+        self.assertEqual(
+            region["city_districts"]["Namangan shahri"],
+            ["Davlatobod tumani", "Yangi Namangan tumani"],
+        )
+        self.assertNotIn("Davlatobod tumani", region["districts"])
+        self.assertNotIn("Yangi Namangan tumani", region["districts"])
+
     def test_samarkand_city_and_district_are_separate(self):
         region = next(item for item in REGIONS if item["id"] == "sa")
         self.assertIn("Samarqand shahri", region["cities"])
