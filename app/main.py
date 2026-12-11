@@ -64,12 +64,25 @@ def keyboard(results, user_id, request_chat_id, target_id, target_type):
 
 
 async def send_weather(chat_id, city, lat, lon):
-    data = await get_weather(lat, lon)
-    await bot.send_message(
-        chat_id,
-        format_weather(escape(city), data),
-        parse_mode="HTML",
-    )
+    try:
+        data = await get_weather(lat, lon)
+        await bot.send_message(
+            chat_id,
+            format_weather(escape(city), data),
+            parse_mode="HTML",
+        )
+        return True
+    except Exception:
+        log.exception("Weather fetch/send failed for chat_id=%s", chat_id)
+        try:
+            await bot.send_message(
+                chat_id,
+                "⚠️ Hozir ob-havo ma’lumotini olishda vaqtinchalik muammo bor. "
+                "Birozdan keyin qayta urinib ko‘ring.",
+            )
+        except Exception:
+            log.exception("Could not send weather error notice to chat_id=%s", chat_id)
+        return False
 
 
 @dp.message(CommandStart())
@@ -435,13 +448,16 @@ async def cron(request):
     async with cron_lock:
         for row in await db.list(only_active=True):
             try:
-                await send_weather(
+                delivered = await send_weather(
                     row["chat_id"],
                     row["city"],
                     row["lat"],
                     row["lon"],
                 )
-                sent += 1
+                if delivered:
+                    sent += 1
+                else:
+                    failed += 1
             except Exception:
                 failed += 1
                 log.exception("Cron send failed: %s", row["chat_id"])
