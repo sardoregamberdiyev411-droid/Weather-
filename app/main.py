@@ -12,6 +12,9 @@ from aiogram.types import (
     CallbackQuery,
     InlineKeyboardMarkup,
     InlineKeyboardButton,
+    ReplyKeyboardMarkup,
+    KeyboardButton,
+    ReplyKeyboardRemove,
 )
 
 from .config import load_config
@@ -72,9 +75,92 @@ async def start(message: Message):
     await message.answer(
         "Assalomu alaykum! 🌦 TheWeatherUz\n\n"
         "🏙 Shahar tanlash: /city Toshkent\n"
+        "📍 GPS orqali joylashuv: /gps\n"
         "📢 Kanal ulash: /addchannel @kanal\n"
         "(Bot kanal administratori bo‘lishi kerak.)\n\n"
         "Ob-havo xabarlari har 10 daqiqada yuboriladi."
+    )
+
+
+@dp.message(Command("gps"))
+async def request_gps(message: Message):
+    if message.chat.type == ChatType.PRIVATE:
+        markup = ReplyKeyboardMarkup(
+            keyboard=[[
+                KeyboardButton(
+                    text="📍 Joriy joylashuvimni yuborish",
+                    request_location=True,
+                )
+            ]],
+            resize_keyboard=True,
+            one_time_keyboard=True,
+        )
+        return await message.answer(
+            "GPS joylashuvingizni yuborish uchun tugmani bosing. "
+            "Joylashuv faqat siz yuborganingizdan keyin olinadi.",
+            reply_markup=markup,
+        )
+
+    if message.chat.type in (ChatType.GROUP, ChatType.SUPERGROUP):
+        member = await bot.get_chat_member(
+            message.chat.id,
+            message.from_user.id,
+        )
+        if member.status not in ("administrator", "creator"):
+            return await message.answer(
+                "Guruh joylashuvini faqat administrator belgilashi mumkin."
+            )
+        return await message.answer(
+            "Telefoningizdagi 📎 → Location orqali joylashuvingizni "
+            "guruhga yuboring. Faqat yuborganingizdan keyin saqlanadi."
+        )
+
+    await message.answer(
+        "Kanal uchun GPS koordinatasini kanal administratorining "
+        "bot bilan shaxsiy chatida belgilash kerak."
+    )
+
+
+@dp.message(F.location)
+async def receive_gps(message: Message):
+    if message.chat.type not in (
+        ChatType.PRIVATE,
+        ChatType.GROUP,
+        ChatType.SUPERGROUP,
+    ):
+        return
+
+    if message.chat.type in (ChatType.GROUP, ChatType.SUPERGROUP):
+        member = await bot.get_chat_member(
+            message.chat.id,
+            message.from_user.id,
+        )
+        if member.status not in ("administrator", "creator"):
+            return await message.answer(
+                "Guruh joylashuvini faqat administrator o‘zgartira oladi."
+            )
+
+    location = message.location
+    city_name = "GPS joylashuvi"
+    await db.save(
+        message.chat.id,
+        message.chat.type,
+        message.chat.title or message.from_user.full_name,
+        city_name,
+        location.latitude,
+        location.longitude,
+        message.from_user.id,
+    )
+    await message.answer(
+        "✅ GPS joylashuvi saqlandi. Ob-havo shu koordinata bo‘yicha "
+        "hisoblanadi. Avtomatik xabarlar yoqildi.",
+        reply_markup=ReplyKeyboardRemove(),
+    )
+    await send_weather(
+        message.chat.id,
+        city_name,
+        location.latitude,
+        location.longitude,
     )
 
 
