@@ -92,6 +92,8 @@ async def start(message: Message):
         "Assalomu alaykum! 🌦 TheWeatherUz\n\n"
         "🗺 Hududlar katalogi: /regions\n🏙 Tezkor shahar qidiruvi: /city Toshkent\n"
         "📍 GPS orqali joylashuv: /gps\n"
+        "🕒 24 soat + 7 kunlik prognoz: /forecast\n"
+        "📆 14 kunlik prognoz: /forecast14\n"
         "📢 Kanal ulash: /addchannel @kanal Toshkent\n"
         "(Bot kanal administratori bo‘lishi kerak.)\n\n"
         "Ob-havo xabarlari har 10 daqiqada yuboriladi."
