@@ -1,0 +1,1 @@
+"""TheWeatherUz application package."""
