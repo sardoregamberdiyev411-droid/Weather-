@@ -92,6 +92,7 @@ async def start(message: Message):
         "Assalomu alaykum! 🌦 TheWeatherUz\n\n"
         "🗺 Hududlar katalogi: /regions\n🏙 Tezkor shahar qidiruvi: /city Toshkent\n"
         "📍 GPS orqali joylashuv: /gps\n"
+        "🗺 Xaritada hudud: /map • Koordinatalar: /coords\n"
         "🕒 24 soat + 7 kunlik prognoz: /forecast\n"
         "📆 14 kunlik prognoz: /forecast14\n"
         "📢 Kanal ulash: /addchannel @kanal Toshkent\n"
@@ -171,8 +172,14 @@ async def receive_gps(message: Message):
     )
     await message.answer(
         "✅ GPS joylashuvi saqlandi. Ob-havo shu koordinata bo‘yicha "
-        "hisoblanadi. Avtomatik xabarlar yoqildi.",
+        "hisoblanadi. Avtomatik xabarlar yoqildi.\n"
+        f"Koordinatalar: {location.latitude:.5f}, {location.longitude:.5f}",
         reply_markup=ReplyKeyboardRemove(),
+    )
+    await bot.send_location(
+        message.chat.id,
+        latitude=location.latitude,
+        longitude=location.longitude,
     )
     await send_weather(
         message.chat.id,
@@ -321,6 +328,40 @@ async def send_forecast(message: Message, days: int):
             "Prognozni olishda vaqtinchalik muammo yuz berdi. Keyinroq urinib ko‘ring."
         )
 
+
+
+
+@dp.message(Command("map"))
+async def show_map(message: Message):
+    destination = await db.get(message.chat.id)
+    if not destination:
+        return await message.answer(
+            "Avval hududni tanlang: /regions yoki GPS yuboring."
+        )
+    await message.answer(
+        f"🗺 <b>{escape(destination['city'])}</b>\n"
+        f"Koordinatalar: {destination['lat']:.5f}, {destination['lon']:.5f}",
+        parse_mode="HTML",
+    )
+    await bot.send_location(
+        message.chat.id,
+        latitude=destination["lat"],
+        longitude=destination["lon"],
+    )
+
+
+@dp.message(Command("coords"))
+async def show_coordinates(message: Message):
+    destination = await db.get(message.chat.id)
+    if not destination:
+        return await message.answer(
+            "Avval hududni tanlang: /regions yoki GPS yuboring."
+        )
+    await message.answer(
+        f"📍 {destination['city']}\n"
+        f"Latitude: {destination['lat']:.6f}\n"
+        f"Longitude: {destination['lon']:.6f}"
+    )
 
 @dp.message(Command("forecast"))
 async def forecast(message: Message):
