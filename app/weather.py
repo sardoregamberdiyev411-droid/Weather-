@@ -118,13 +118,18 @@ async def get_weather(lat, lon):
             "longitude": lon,
             "current": (
                 "temperature_2m,relative_humidity_2m,apparent_temperature,"
-                "precipitation,weather_code,wind_speed_10m"
+                "precipitation,weather_code,wind_speed_10m,"
+                "wind_direction_10m,wind_gusts_10m,pressure_msl"
+            ),
+            "hourly": (
+                "temperature_2m,precipitation_probability,precipitation,"
+                "weather_code,wind_speed_10m"
             ),
             "daily": (
-                "temperature_2m_max,temperature_2m_min,"
-                "precipitation_probability_max"
+                "weather_code,temperature_2m_max,temperature_2m_min,"
+                "precipitation_probability_max,precipitation_sum,sunrise,sunset"
             ),
-            "forecast_days": 1,
+            "forecast_days": 14,
             "timezone": "auto",
         }
 
@@ -183,3 +188,61 @@ def format_weather(city, data):
         "Manba: Open-Meteo.</i>\n"
         "<i>Bu bevosita meteorologik stansiya kuzatuvi bo‘lmasligi mumkin.</i>"
     )
+
+
+
+def format_forecast(city, data, days=7):
+    current = data.get("current", {})
+    hourly = data.get("hourly", {})
+    daily = data.get("daily", {})
+    lines = [f"📅 <b>{city} — {days} kunlik prognoz</b>"]
+
+    times = hourly.get("time") or []
+    now = str(current.get("time") or "")
+    start = next((i for i, stamp in enumerate(times) if stamp >= now), 0)
+    end = min(start + 24, len(times))
+    if end > start:
+        lines.append("\\n<b>⏱ Keyingi 24 soat</b>")
+        for i in range(start, end):
+            stamp = str(times[i])
+            hour = stamp[-5:] if len(stamp) >= 5 else stamp
+            temp = (hourly.get("temperature_2m") or [])[i]
+            rain = (hourly.get("precipitation_probability") or [])[i]
+            wind = (hourly.get("wind_speed_10m") or [])[i]
+            code = (hourly.get("weather_code") or [])[i]
+            description = CODES.get(code, "—")
+            lines.append(
+                f"{hour} • {temp}°C • {description} • "
+                f"yog‘in {rain}% • shamol {wind} km/soat"
+            )
+
+    daily_times = daily.get("time") or []
+    if daily_times:
+        lines.append("\\n<b>🗓 Kunlik prognoz</b>")
+        count = min(days, len(daily_times))
+        for i in range(count):
+            date = daily_times[i]
+            code = (daily.get("weather_code") or [])[i]
+            low = (daily.get("temperature_2m_min") or [])[i]
+            high = (daily.get("temperature_2m_max") or [])[i]
+            rain = (daily.get("precipitation_probability_max") or [])[i]
+            amount = (daily.get("precipitation_sum") or [])[i]
+            sunrise = (daily.get("sunrise") or ["—"] * count)[i]
+            sunset = (daily.get("sunset") or ["—"] * count)[i]
+            sunrise = str(sunrise)[-5:] if sunrise else "—"
+            sunset = str(sunset)[-5:] if sunset else "—"
+            lines.append(
+                f"{date}: {CODES.get(code, '—')}, {low}…{high}°C, "
+                f"yog‘in {rain}% ({amount} mm), quyosh {sunrise}/{sunset}"
+            )
+
+    if days > 7:
+        lines.append(
+            "\\n<i>Eslatma: 8–14 kunlik prognozning noaniqligi "
+            "odatda yuqoriroq bo‘ladi.</i>"
+        )
+    lines.append(
+        "\\n<i>Manba: Open-Meteo model prognozi. "
+        "Stansiyaning bevosita kuzatuvi yoki rasmiy ogohlantirish emas.</i>"
+    )
+    return "\\n".join(lines)
