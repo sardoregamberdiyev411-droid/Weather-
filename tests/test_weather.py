@@ -1,10 +1,13 @@
 import unittest
 
+from datetime import datetime, timedelta, timezone
+
 from app.weather import (
     format_forecast,
     format_weather,
     match_city_districts,
 )
+from app.weather_sources import normalize_met_data
 
 
 def sample_data():
@@ -41,22 +44,73 @@ def sample_data():
 
 
 class WeatherFormatterTests(unittest.TestCase):
-    def test_current_weather_contains_city_and_source(self):
+    def test_current_weather_contains_city_and_required_attribution(self):
         result = format_weather("Toshkent", sample_data())
         self.assertIn("Toshkent", result)
         self.assertIn("Open-Meteo", result)
+        self.assertIn("CC BY 4.0", result)
+        self.assertNotIn("MET Norway", result)
 
     def test_seven_day_forecast_contains_hourly_and_daily_sections(self):
         result = format_forecast("Toshkent", sample_data(), 7)
         self.assertIn("Keyingi 24 soat", result)
         self.assertIn("Kunlik prognoz", result)
         self.assertIn("7 kunlik prognoz", result)
+        self.assertIn("Open-Meteo", result)
+        self.assertIn("CC BY 4.0", result)
 
     def test_fourteen_day_forecast_has_uncertainty_note(self):
         result = format_forecast("Toshkent", sample_data(), 14)
         self.assertIn("14 kunlik prognoz", result)
         self.assertIn("noaniqligi", result)
+        self.assertIn("Open-Meteo", result)
 
+
+
+class BackupProviderTests(unittest.TestCase):
+    def test_met_payload_is_normalized_to_internal_weather_shape(self):
+        now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+        stamps = [now - timedelta(hours=1), now + timedelta(hours=1), now + timedelta(hours=7)]
+        series = []
+        for index, stamp in enumerate(stamps):
+            series.append({
+                "time": stamp.isoformat().replace("+00:00", "Z"),
+                "data": {
+                    "instant": {"details": {
+                        "air_temperature": 18 + index,
+                        "relative_humidity": 55,
+                        "wind_speed": 2,
+                        "air_pressure_at_sea_level": 1012,
+                    }},
+                    "next_1_hours": {
+                        "summary": {"symbol_code": "clearsky_day"},
+                        "details": {
+                            "precipitation_amount": 0,
+                            "probability_of_precipitation": 5,
+                        },
+                    },
+                },
+            })
+
+        result = normalize_met_data({"properties": {"timeseries": series}})
+        self.assertEqual(result["_provider"], "MET Norway")
+        self.assertEqual(result["current"]["temperature_2m"], 18)
+        self.assertEqual(result["current"]["wind_speed_10m"], 7.2)
+        self.assertEqual(result["current"]["weather_code"], 0)
+        self.assertTrue(result["daily"]["time"])
+        self.assertLessEqual(len(result["hourly"]["time"]), 3)
+
+    def test_backup_attribution_is_visible_and_license_linked(self):
+        data = normalize_met_data({"properties": {"timeseries": [{
+            "time": datetime.now(timezone.utc).isoformat(),
+            "data": {
+                "instant": {"details": {"air_temperature": 18}},
+                "next_1_hours": {"summary": {"symbol_code": "fair_day"}, "details": {}},
+            },
+        }]}})
+        result = format_weather("Toshkent", data)
+        self.assertIn("MET Norway", result)
+        self.assertIn("CC BY 4.0", result)
 
 
 class CityDistrictGeocodingTests(unittest.TestCase):
