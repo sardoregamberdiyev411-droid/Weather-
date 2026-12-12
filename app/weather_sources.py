@@ -3,6 +3,7 @@ import logging
 import time
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
 
 import aiohttp
@@ -173,24 +174,33 @@ async def get_met_weather(lat, lon):
     key = (round(float(lat), 3), round(float(lon), 3))
     cached = _CACHE.get(key)
     now = time.monotonic()
-    if cached and now - cached["saved_at"] < CACHE_TTL:
+    if cached and now - cached["saved_at"] < cached["ttl"]:
         return cached["data"]
 
     lock = _LOCKS.setdefault(key, asyncio.Lock())
     async with lock:
         cached = _CACHE.get(key)
         now = time.monotonic()
-        if cached and now - cached["saved_at"] < CACHE_TTL:
+        if cached and now - cached["saved_at"] < cached["ttl"]:
             return cached["data"]
 
         timeout = aiohttp.ClientTimeout(total=25, connect=10)
         headers = {"User-Agent": USER_AGENT, "Accept": "application/geo+json"}
         params = {"lat": round(float(lat), 3), "lon": round(float(lon), 3)}
+        cache_ttl = CACHE_TTL
         async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
             async with session.get(API, params=params) as response:
                 response.raise_for_status()
+                expires = response.headers.get("Expires")
+                if expires:
+                    try:
+                        expires_at = parsedate_to_datetime(expires)
+                        remaining = (expires_at - datetime.now(timezone.utc)).total_seconds()
+                        cache_ttl = max(CACHE_TTL, remaining)
+                    except (TypeError, ValueError, OverflowError):
+                        log.warning("Could not parse MET Norway Expires header")
                 payload = await response.json()
 
         data = normalize_met_data(payload)
-        _CACHE[key] = {"saved_at": time.monotonic(), "data": data}
+        _CACHE[key] = {"saved_at": time.monotonic(), "ttl": cache_ttl, "data": data}
         return data
