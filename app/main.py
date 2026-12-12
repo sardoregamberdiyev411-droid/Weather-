@@ -694,7 +694,19 @@ async def telegram_webhook(request):
     except (json.JSONDecodeError, ValueError):
         return web.Response(status=400, text="Invalid update")
 
-    await dp.feed_update(bot, update)
+    # Telegram may retry the same webhook update. Claim its update_id
+    # atomically before dispatch so a GPS/message handler cannot run twice.
+    claimed = await db.claim_update(update.update_id)
+    if not claimed:
+        log.info("Duplicate Telegram update ignored: update_id=%s", update.update_id)
+        return web.Response(text="OK")
+
+    try:
+        await dp.feed_update(bot, update)
+    except Exception:
+        # Let Telegram retry if dispatch failed before completing.
+        await db.release_update(update.update_id)
+        raise
     return web.Response(text="OK")
 
 
