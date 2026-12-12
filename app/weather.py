@@ -227,6 +227,8 @@ def format_weather(city, data):
     current = data.get("current", {})
     daily = data.get("daily", {})
     code = current.get("weather_code")
+    feels_like = current.get("apparent_temperature")
+    feels_text = f" (his qilinishi {feels_like}°C)" if feels_like is not None else ""
 
     def value(key):
         return (daily.get(key) or ["—"])[0]
@@ -235,7 +237,7 @@ def format_weather(city, data):
         f"🌤 <b>{city}</b>\n\n"
         f"<b>{CODES.get(code, 'Ob-havo holati aniqlanmadi')}</b>\n"
         f"🌡 Harorat: <b>{current.get('temperature_2m', '—')}°C</b> "
-        f"(his qilinishi {current.get('apparent_temperature', '—')}°C)\n"
+        f"{feels_text}\n"
         f"💧 Namlik: {current.get('relative_humidity_2m', '—')}%\n"
         f"💨 Shamol: {current.get('wind_speed_10m', '—')} km/soat\n"
         f"🌧 Yog‘ingarchilik: {current.get('precipitation', '—')} mm\n"
@@ -244,7 +246,7 @@ def format_weather(city, data):
         f"☔ Yog‘ingarchilik ehtimoli: "
         f"{value('precipitation_probability_max')}%\n\n"
         f"<i>Model ma’lumoti • {current.get('time', '—')} (mahalliy vaqt). "
-        "Manba: Open-Meteo.</i>\n"
+        "Hisoblangan ob-havo ma’lumoti; bevosita stansiya kuzatuvi bo‘lmasligi mumkin.</i>\n"
         "<i>Bu bevosita meteorologik stansiya kuzatuvi bo‘lmasligi mumkin.</i>"
     )
 
@@ -304,7 +306,7 @@ def format_forecast(city, data, days=7):
             "odatda yuqoriroq bo‘ladi.</i>"
         )
     lines.append(
-        "\n<i>Manba: Open-Meteo model prognozi. "
+        "\n<i>Prognoz hisob-kitoblariga asoslangan. "
         "Stansiyaning bevosita kuzatuvi yoki rasmiy ogohlantirish emas.</i>"
     )
     return "\n".join(lines)
