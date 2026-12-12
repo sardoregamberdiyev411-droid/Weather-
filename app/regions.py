@@ -45,4 +45,3 @@ def area_menu_options(region):
         options.append(("area", index, name))
 
     return options
-\n
