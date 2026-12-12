@@ -86,6 +86,11 @@ def normalize_met_data(payload):
             "temperature": temperature,
             "humidity": instant.get("relative_humidity"),
             "wind": round(float(wind_ms) * 3.6, 1) if wind_ms is not None else None,
+            "wind_direction": instant.get("wind_from_direction"),
+            "wind_gust": (
+                round(float(instant.get("wind_speed_of_gust")) * 3.6, 1)
+                if instant.get("wind_speed_of_gust") is not None else None
+            ),
             "precipitation": details.get("precipitation_amount"),
             "precipitation_probability": details.get("probability_of_precipitation"),
             "weather_code": _weather_code(symbol),
@@ -111,6 +116,10 @@ def normalize_met_data(payload):
         "precipitation": [point["precipitation"] for point in next_day_points],
         "weather_code": [point["weather_code"] for point in next_day_points],
         "wind_speed_10m": [point["wind"] for point in next_day_points],
+        "wind_direction_10m": [point["wind_direction"] for point in next_day_points],
+        "wind_gusts_10m": [point["wind_gust"] for point in next_day_points],
+        "pressure_msl": [point["pressure"] for point in next_day_points],
+        "apparent_temperature": [None for point in next_day_points],
     }
 
     grouped = defaultdict(list)
@@ -124,6 +133,8 @@ def normalize_met_data(payload):
         "temperature_2m_max": [],
         "precipitation_probability_max": [],
         "precipitation_sum": [],
+        "wind_speed_10m_max": [],
+        "wind_direction_10m_dominant": [],
         "sunrise": [],
         "sunset": [],
     }
@@ -140,6 +151,9 @@ def normalize_met_data(payload):
             point["precipitation"] for point in day_points
             if point["precipitation"] is not None
         ]
+        wind_speeds = [
+            point["wind"] for point in day_points if point["wind"] is not None
+        ]
         midday = min(
             day_points,
             key=lambda point: abs(point["time"].hour - 12),
@@ -154,6 +168,8 @@ def normalize_met_data(payload):
         daily["precipitation_sum"].append(
             round(sum(amounts), 1) if amounts else None
         )
+        daily["wind_speed_10m_max"].append(max(wind_speeds) if wind_speeds else None)
+        daily["wind_direction_10m_dominant"].append(midday["wind_direction"])
         daily["sunrise"].append("—")
         daily["sunset"].append("—")
 
@@ -162,6 +178,9 @@ def normalize_met_data(payload):
         "temperature_2m": current_point["temperature"],
         "relative_humidity_2m": current_point["humidity"],
         "wind_speed_10m": current_point["wind"],
+        "wind_direction_10m": current_point["wind_direction"],
+        "wind_gusts_10m": current_point["wind_gust"],
+        "apparent_temperature": None,
         "precipitation": current_point["precipitation"],
         "weather_code": current_point["weather_code"],
         "pressure_msl": current_point["pressure"],
