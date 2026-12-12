@@ -24,9 +24,16 @@ class RegionCatalogTests(unittest.TestCase):
         self.assertIn("Sirg‘ali tumani", region["districts"])
         self.assertNotIn("Sergeli tumani", region["districts"])
 
-    def test_catalog_has_175_named_districts(self):
-        count = sum(len(region["districts"]) for region in REGIONS)
-        self.assertEqual(count, 175)
+    def test_catalog_matches_177_siat_district_total(self):
+        top_level_count = sum(len(region["districts"]) for region in REGIONS)
+        city_district_count = sum(
+            len(items)
+            for region in REGIONS
+            for items in region.get("city_districts", {}).values()
+        )
+        self.assertEqual(top_level_count, 175)
+        self.assertEqual(city_district_count, 2)
+        self.assertEqual(top_level_count + city_district_count, 177)
 
     def test_namangan_city_districts_are_nested_under_city(self):
         region = next(item for item in REGIONS if item["id"] == "nm")
