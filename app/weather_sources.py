@@ -188,18 +188,19 @@ async def get_met_weather(lat, lon):
         headers = {"User-Agent": USER_AGENT, "Accept": "application/geo+json"}
         params = {"lat": round(float(lat), 3), "lon": round(float(lon), 3)}
         cache_ttl = CACHE_TTL
-        async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
-            async with session.get(API, params=params) as response:
-                response.raise_for_status()
-                expires = response.headers.get("Expires")
-                if expires:
-                    try:
-                        expires_at = parsedate_to_datetime(expires)
-                        remaining = (expires_at - datetime.now(timezone.utc)).total_seconds()
-                        cache_ttl = max(CACHE_TTL, remaining)
-                    except (TypeError, ValueError, OverflowError):
-                        log.warning("Could not parse MET Norway Expires header")
-                payload = await response.json()
+        async with _SEMAPHORE:
+            async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+                async with session.get(API, params=params) as response:
+                    response.raise_for_status()
+                    expires = response.headers.get("Expires")
+                    if expires:
+                        try:
+                            expires_at = parsedate_to_datetime(expires)
+                            remaining = (expires_at - datetime.now(timezone.utc)).total_seconds()
+                            cache_ttl = max(CACHE_TTL, remaining)
+                        except (TypeError, ValueError, OverflowError):
+                            log.warning("Could not parse MET Norway Expires header")
+                    payload = await response.json()
 
         data = normalize_met_data(payload)
         _CACHE[key] = {"saved_at": time.monotonic(), "ttl": cache_ttl, "data": data}
