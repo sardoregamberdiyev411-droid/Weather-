@@ -399,7 +399,7 @@ def format_forecast(city, data, days=7):
         end = min(start + 24, len(times))
         if end > start:
             lines.append("\n━━━━━━━━━━━━━━━━━━")
-            lines.append("⏱ <b>KEYINGI 24 SOAT</b>")
+            lines.append("⏱ <b>Keyingi 24 soat</b>")
             lines.append("<i>Har bir qatorda alohida soat ko‘rsatilgan</i>")
             for index in range(start, end):
                 stamp = str(times[index])
@@ -416,7 +416,7 @@ def format_forecast(city, data, days=7):
 
     if count:
         lines.append("\n━━━━━━━━━━━━━━━━━━")
-        lines.append("🗓 <b>KUNLIK PROGNOZ</b>")
+        lines.append("🗓 <b>Kunlik prognoz</b>")
         for index in range(count):
             raw_date = daily_times[index]
             code = value_at(daily, "weather_code", index)
