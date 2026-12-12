@@ -67,7 +67,7 @@ class CityDistrictGeocodingTests(unittest.TestCase):
             "admin2": "Namangan",
         }]
         self.assertEqual(
-            match_city_districts(matches, "Davlatobod tumani", "Namangan viloyati"),
+            match_city_districts(matches, "Davlatobod tumani", "Namangan viloyati", "Namangan shahri"),
             matches,
         )
 
@@ -78,7 +78,7 @@ class CityDistrictGeocodingTests(unittest.TestCase):
             "admin2": "Yangi Namangan tumani",
         }]
         self.assertEqual(
-            match_city_districts(matches, "Yangi Namangan tumani", "Namangan viloyati"),
+            match_city_districts(matches, "Yangi Namangan tumani", "Namangan viloyati", "Namangan shahri"),
             matches,
         )
 
@@ -89,7 +89,20 @@ class CityDistrictGeocodingTests(unittest.TestCase):
             "admin2": "Davlatobod",
         }]
         self.assertEqual(
-            match_city_districts(matches, "Davlatobod tumani", "Namangan viloyati"),
+            match_city_districts(matches, "Davlatobod tumani", "Namangan viloyati", "Namangan shahri"),
+            [],
+        )
+
+    def test_rejects_same_region_district_under_wrong_parent_city(self):
+        matches = [{
+            "name": "Davlatobod tumani",
+            "admin1": "Namangan viloyati",
+            "admin2": "Boshqa shahar",
+        }]
+        self.assertEqual(
+            match_city_districts(
+                matches, "Davlatobod tumani", "Namangan viloyati", "Namangan shahri"
+            ),
             [],
         )
 
