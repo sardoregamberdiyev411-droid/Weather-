@@ -4,6 +4,7 @@ import math
 import unicodedata
 
 from .weather_sources import get_met_weather
+from .area_coordinates import AREA_COORDINATES
 
 log = logging.getLogger("theweatheruz.weather")
 
@@ -100,6 +101,24 @@ def _region_name_matches(candidate, catalog_region):
     return candidate_key in accepted
 
 
+def _catalog_coordinate_matches(area_name):
+    """Return trusted catalog centroids for an exact district/city name."""
+    result = []
+    for (region_name, catalog_area), (latitude, longitude) in AREA_COORDINATES.items():
+        if not _area_name_matches(catalog_area, area_name):
+            continue
+        result.append({
+            "name": catalog_area,
+            "admin1": region_name,
+            "admin2": region_name,
+            "country_code": "UZ",
+            "latitude": latitude,
+            "longitude": longitude,
+            "coordinate_source": "OSM administrative boundary centroid",
+        })
+    return result
+
+
 def match_region_areas(matches, area_name, region_name):
     """Return exact catalog-area matches inside the expected administrative region."""
     result = []
@@ -119,6 +138,13 @@ async def search_cities(name):
     normalized_query = _normalize_name(query)
     if not normalized_query:
         return []
+
+    # Prefer the checked administrative-boundary catalog for all 206
+    # districts and regional cities. The two nested Namangan city districts
+    # intentionally continue through the geocoder path below.
+    catalog_matches = _catalog_coordinate_matches(query)
+    if catalog_matches:
+        return catalog_matches
 
     # Try documented spelling variants where the geocoder uses English
     # transliteration (for example Ishtixon / Ishtikhan).
