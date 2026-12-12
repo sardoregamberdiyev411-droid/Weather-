@@ -2,7 +2,7 @@ import asyncio
 import logging
 import time
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import aiohttp
@@ -98,13 +98,18 @@ def normalize_met_data(payload):
     past_or_now = [point for point in points if point["time"].astimezone(timezone.utc) <= now]
     current_point = past_or_now[-1] if past_or_now else points[0]
 
+    window_end = current_point["time"] + timedelta(hours=24)
+    next_day_points = [
+        point for point in points
+        if current_point["time"] <= point["time"] <= window_end
+    ]
     hourly = {
-        "time": [point["time"].strftime("%Y-%m-%dT%H:%M") for point in points],
-        "temperature_2m": [point["temperature"] for point in points],
-        "precipitation_probability": [point["precipitation_probability"] for point in points],
-        "precipitation": [point["precipitation"] for point in points],
-        "weather_code": [point["weather_code"] for point in points],
-        "wind_speed_10m": [point["wind"] for point in points],
+        "time": [point["time"].strftime("%Y-%m-%dT%H:%M") for point in next_day_points],
+        "temperature_2m": [point["temperature"] for point in next_day_points],
+        "precipitation_probability": [point["precipitation_probability"] for point in next_day_points],
+        "precipitation": [point["precipitation"] for point in next_day_points],
+        "weather_code": [point["weather_code"] for point in next_day_points],
+        "wind_speed_10m": [point["wind"] for point in next_day_points],
     }
 
     grouped = defaultdict(list)
