@@ -296,7 +296,7 @@ def format_forecast(city, data, days=7):
             )
 
     if len(daily_times) < days:
-        lines.append("\\n<i>Tanlangan davr uchun barcha kunlar bo‘yicha prognoz mavjud emas.</i>")
+        lines.append("\n<i>Tanlangan davr uchun barcha kunlar bo‘yicha prognoz mavjud emas.</i>")
 
     if days > 7:
         lines.append(
