@@ -6,6 +6,7 @@ from app.weather import (
     format_forecast,
     format_weather,
     match_city_districts,
+    match_region_areas,
     _validate_weather_data,
 )
 from app.weather_sources import normalize_met_data
@@ -156,6 +157,47 @@ class BackupProviderTests(unittest.TestCase):
         result = format_forecast("Toshkent", data, 14)
         self.assertIn("9 kunlik prognoz", result)
         self.assertIn("Hozircha 9 kun uchun prognoz mavjud", result)
+
+
+
+class RegionAreaGeocodingTests(unittest.TestCase):
+    def test_accepts_english_region_spelling_for_samarkand(self):
+        matches = [{
+            "name": "Ishtikhan",
+            "admin1": "Samarkand Region",
+            "admin2": "Ishtikhan District",
+            "country_code": "UZ",
+            "latitude": 39.966,
+            "longitude": 66.486,
+        }]
+        self.assertEqual(
+            match_region_areas(matches, "Ishtixon tumani", "Samarqand viloyati"),
+            matches,
+        )
+
+    def test_rejects_same_area_name_in_wrong_region(self):
+        matches = [{
+            "name": "Ishtixon",
+            "admin1": "Buxoro Region",
+            "admin2": "Ishtixon District",
+            "country_code": "UZ",
+        }]
+        self.assertEqual(
+            match_region_areas(matches, "Ishtixon tumani", "Samarqand viloyati"),
+            [],
+        )
+
+    def test_accepts_english_region_alias_for_andijan(self):
+        matches = [{
+            "name": "Andijan",
+            "admin1": "Andijan Region",
+            "admin2": "",
+            "country_code": "UZ",
+        }]
+        self.assertEqual(
+            match_region_areas(matches, "Andijon shahri", "Andijon viloyati"),
+            matches,
+        )
 
 
 class CityDistrictGeocodingTests(unittest.TestCase):

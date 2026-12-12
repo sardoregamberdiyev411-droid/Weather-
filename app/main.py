@@ -21,7 +21,7 @@ from aiogram.types import (
 
 from .config import load_config
 from .database import Database
-from .weather import search_cities, match_city_districts, get_weather, format_weather, format_forecast
+from .weather import search_cities, match_city_districts, match_region_areas, get_weather, format_weather, format_forecast
 from .regions import REGIONS, area_menu_options
 
 logging.basicConfig(level=logging.INFO)
@@ -378,16 +378,7 @@ async def choose_area(callback: CallbackQuery):
         log.exception("Administrative area geocoding failed")
         matches = []
 
-    region_key = region["name"].replace(" viloyati", "").replace(" Respublikasi", "").casefold()
-    valid = [
-        item for item in matches
-        if region_key in str(item.get("admin1") or "").casefold()
-        or region_key in str(item.get("admin2") or "").casefold()
-    ]
-    exact = [
-        item for item in valid
-        if str(item.get("name") or "").casefold() == query_name.casefold()
-    ]
+    exact = match_region_areas(matches, area_name, region["name"])
     if not exact:
         await callback.answer("Koordinata hali tasdiqlanmagan", show_alert=True)
         return await callback.message.answer(
