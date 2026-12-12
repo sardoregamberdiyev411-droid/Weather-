@@ -246,22 +246,26 @@ def format_weather(city, data):
     feels_like = current.get("apparent_temperature")
     feels_text = f" (his qilinishi {feels_like}°C)" if feels_like is not None else ""
 
+    def show(value):
+        return "—" if value is None else value
+
     def value(key):
-        return (daily.get(key) or ["—"])[0]
+        values = daily.get(key) or ["—"]
+        return show(values[0])
 
     return (
         f"🌤 <b>{city}</b>\n\n"
         f"<b>{CODES.get(code, 'Ob-havo holati aniqlanmadi')}</b>\n"
-        f"🌡 Harorat: <b>{current.get('temperature_2m', '—')}°C</b> "
+        f"🌡 Harorat: <b>{show(current.get('temperature_2m'))}°C</b> "
         f"{feels_text}\n"
-        f"💧 Namlik: {current.get('relative_humidity_2m', '—')}%\n"
-        f"💨 Shamol: {current.get('wind_speed_10m', '—')} km/soat\n"
-        f"🌧 Yog‘ingarchilik: {current.get('precipitation', '—')} mm\n"
+        f"💧 Namlik: {show(current.get('relative_humidity_2m'))}%\n"
+        f"💨 Shamol: {show(current.get('wind_speed_10m'))} km/soat\n"
+        f"🌧 Yog‘ingarchilik: {show(current.get('precipitation'))} mm\n"
         f"📈 Bugun: {value('temperature_2m_min')}°C / "
         f"{value('temperature_2m_max')}°C\n"
         f"☔ Yog‘ingarchilik ehtimoli: "
         f"{value('precipitation_probability_max')}%\n\n"
-        f"<i>Hisoblangan ma’lumot • {current.get('time', '—')} (mahalliy vaqt).</i>\n"
+        f"<i>Hisoblangan ma’lumot • {show(current.get('time'))} (mahalliy vaqt).</i>\n"
         f"<i>{_attribution(data)}</i>"
     )
 
@@ -275,6 +279,9 @@ def format_forecast(city, data, days=7):
     available_days = min(days, len(daily_times)) if daily_times else 0
     shown_days = available_days if available_days and available_days < days else days
     lines = [f"📅 <b>{city} — {shown_days} kunlik prognoz</b>"]
+
+    def show(value):
+        return "—" if value is None else value
 
     times = hourly.get("time") or []
     now = str(current.get("time") or "")
@@ -291,8 +298,8 @@ def format_forecast(city, data, days=7):
             code = (hourly.get("weather_code") or [])[i]
             description = CODES.get(code, "—")
             lines.append(
-                f"{hour} • {temp}°C • {description} • "
-                f"yog‘in {rain}% • shamol {wind} km/soat"
+                f"{hour} • {show(temp)}°C • {description} • "
+                f"yog‘in {show(rain)}% • shamol {show(wind)} km/soat"
             )
 
     if daily_times:
@@ -310,8 +317,8 @@ def format_forecast(city, data, days=7):
             sunrise = str(sunrise)[-5:] if sunrise else "—"
             sunset = str(sunset)[-5:] if sunset else "—"
             lines.append(
-                f"{date}: {CODES.get(code, '—')}, {low}…{high}°C, "
-                f"yog‘in {rain}% ({amount} mm), quyosh {sunrise}/{sunset}"
+                f"{date}: {CODES.get(code, '—')}, {show(low)}…{show(high)}°C, "
+                f"yog‘in {show(rain)}% ({show(amount)} mm), quyosh {sunrise}/{sunset}"
             )
 
     if len(daily_times) < days:
