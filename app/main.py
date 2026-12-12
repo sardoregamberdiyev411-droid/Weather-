@@ -22,7 +22,7 @@ from aiogram.types import (
 from .config import load_config
 from .database import Database
 from .weather import search_cities, get_weather, format_weather, format_forecast
-from .regions import REGIONS
+from .regions import REGIONS, area_menu_options
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("theweatheruz")
@@ -204,14 +204,13 @@ def regions_keyboard():
 def areas_keyboard(region_index):
     region = REGIONS[region_index]
     rows = []
-    areas = region["cities"] + region["districts"]
-    for index, name in enumerate(areas):
-        if name in region.get("city_districts", {}):
+    for kind, index, label in area_menu_options(region):
+        if kind == "citydistricts":
             callback_data = f"citydistricts:{region_index}:{index}"
         else:
             callback_data = f"area:{region_index}:{index}"
         rows.append([InlineKeyboardButton(
-            text=name[:60],
+            text=label[:60],
             callback_data=callback_data,
         )])
     rows.append([InlineKeyboardButton(text="⬅️ Hududlar ro‘yxati", callback_data="regions:back")])
