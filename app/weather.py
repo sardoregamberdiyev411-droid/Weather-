@@ -89,29 +89,40 @@ async def search_cities(name):
     return unique[:8]
 
 
-def match_city_districts(matches, district_name, region_name):
-    """Keep exact internal-city-district matches inside the expected region."""
+def match_city_districts(matches, district_name, region_name, city_name):
+    """Require an exact district match under its expected parent city and region."""
     district = district_name.replace(" tumani", "").strip()
     region = (
         region_name.replace(" viloyati", "")
         .replace(" Respublikasi", "")
         .strip()
     )
+    city = city_name.replace(" shahri", "").strip()
     district_key = _normalize_name(district)
     region_key = _normalize_name(region)
+    city_key = _normalize_name(city)
     exact = []
 
     for item in matches:
-        item_name = _normalize_name(str(item.get("name", "")).replace(" tumani", ""))
+        item_name = _normalize_name(
+            str(item.get("name", "")).replace(" tumani", "").replace(" shahri", "")
+        )
         admin1 = _normalize_name(item.get("admin1", ""))
-        admin2 = _normalize_name(str(item.get("admin2", "")).replace(" tumani", ""))
+        admin2 = _normalize_name(
+            str(item.get("admin2", "")).replace(" tumani", "").replace(" shahri", "")
+        )
         if not any(region_key in value for value in (admin1, admin2)):
             continue
-        if (
+
+        parent_city_matches = city_key == admin2 or city_key in admin2
+        district_matches = (
             item_name == district_key
             or district_key == admin2
             or district_key in admin2
-        ):
+        )
+        if parent_city_matches and item_name == district_key:
+            exact.append(item)
+        elif item_name == city_key and district_matches:
             exact.append(item)
 
     return exact
