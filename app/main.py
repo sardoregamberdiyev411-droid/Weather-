@@ -1,5 +1,6 @@
 import asyncio
 import hmac
+import json
 import logging
 import os
 
@@ -11,6 +12,7 @@ from html import escape
 
 from aiogram.types import (
     Message,
+    Update,
     CallbackQuery,
     InlineKeyboardMarkup,
     InlineKeyboardButton,
@@ -20,6 +22,7 @@ from aiogram.types import (
 )
 
 from .config import load_config
+from .webhook import webhook_credentials, verify_webhook_secret
 from .database import Database
 from .weather import search_cities, match_city_districts, match_region_areas, get_weather, format_weather, format_forecast
 from .regions import REGIONS, area_menu_options
@@ -34,6 +37,7 @@ db = Database(cfg.db_path)
 pending = {}
 region_targets = {}
 cron_lock = asyncio.Lock()
+webhook_secret = None
 
 
 def place_label(item):
@@ -674,6 +678,21 @@ async def health(_request):
     )
 
 
+async def telegram_webhook(request):
+    supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not verify_webhook_secret(supplied, webhook_secret):
+        return web.Response(status=403, text="Forbidden")
+
+    try:
+        payload = await request.json()
+        update = Update.model_validate(payload, context={"bot": bot})
+    except (json.JSONDecodeError, ValueError):
+        return web.Response(status=400, text="Invalid update")
+
+    await dp.feed_update(bot, update)
+    return web.Response(text="OK")
+
+
 async def cron(request):
     expected = os.getenv("CRON_SECRET", "").strip()
     supplied = request.headers.get("X-Cron-Secret", "")
@@ -720,11 +739,27 @@ async def cron(request):
 
 
 async def main():
+    global webhook_secret
+
     await db.init()
 
+    external_url = os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
+    webhook_mode = bool(external_url)
     app = web.Application()
     app.router.add_get("/health", health)
     app.router.add_post("/cron", cron)
+
+    if webhook_mode:
+        webhook_path, webhook_secret = webhook_credentials(cfg.bot_token)
+        app.router.add_post(webhook_path, telegram_webhook)
+        log.info("Telegram webhook endpoint configured")
+    else:
+        webhook_path = None
+        webhook_secret = None
+        log.warning(
+            "RENDER_EXTERNAL_URL is missing; using polling mode. "
+            "Set this variable on Render to avoid deployment polling conflicts."
+        )
 
     runner = web.AppRunner(app)
     await runner.setup()
@@ -739,7 +774,16 @@ async def main():
         "TheWeatherUz started; HTTP health and protected cron endpoints ready"
     )
     try:
-        await dp.start_polling(bot)
+        if webhook_mode:
+            await bot.set_webhook(
+                url=f"{external_url}{webhook_path}",
+                secret_token=webhook_secret,
+                allowed_updates=dp.resolve_used_update_types(),
+            )
+            log.info("Telegram webhook registered; polling disabled")
+            await asyncio.Event().wait()
+        else:
+            await dp.start_polling(bot)
     finally:
         await runner.cleanup()
         await bot.session.close()
