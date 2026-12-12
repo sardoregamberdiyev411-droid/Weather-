@@ -425,10 +425,20 @@ async def send_forecast(message: Message, days: int):
         )
     try:
         data = await get_weather(destination["lat"], destination["lon"])
-        await message.answer(
-            format_forecast(escape(destination["city"]), data, days),
-            parse_mode="HTML",
-        )
+        forecast_text = format_forecast(escape(destination["city"]), data, days)
+        # Telegram limits a message to 4096 characters. Split only at line
+        # boundaries so HTML tags and individual forecast rows stay intact.
+        chunks = []
+        current_chunk = ""
+        for line in forecast_text.splitlines(keepends=True):
+            if current_chunk and len(current_chunk) + len(line) > 3800:
+                chunks.append(current_chunk.rstrip())
+                current_chunk = ""
+            current_chunk += line
+        if current_chunk:
+            chunks.append(current_chunk.rstrip())
+        for chunk in chunks:
+            await message.answer(chunk, parse_mode="HTML")
     except Exception:
         log.exception("Forecast request failed for chat_id=%s", message.chat.id)
         await message.answer(
