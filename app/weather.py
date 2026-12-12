@@ -40,46 +40,110 @@ def _normalize_name(value):
     return "".join(ch for ch in value.casefold() if ch.isalnum())
 
 
+# Geocoder may return English spellings while the catalog uses Uzbek Latin.
+_REGION_ALIASES = {
+    "Qoraqalpog‘iston Respublikasi": ("qoraqalpogiston", "karakalpakstan"),
+    "Andijon viloyati": ("andijon", "andijan"),
+    "Buxoro viloyati": ("buxoro", "bukhara"),
+    "Jizzax viloyati": ("jizzax", "jizzakh"),
+    "Qashqadaryo viloyati": ("qashqadaryo", "kashkadarya"),
+    "Navoiy viloyati": ("navoiy", "navoi"),
+    "Namangan viloyati": ("namangan",),
+    "Samarqand viloyati": ("samarqand", "samarkand"),
+    "Surxondaryo viloyati": ("surxondaryo", "surkhandarya"),
+    "Sirdaryo viloyati": ("sirdaryo", "syrdarya"),
+    "Toshkent viloyati": ("toshkentregion", "tashkentregion"),
+    "Farg‘ona viloyati": ("fargona", "fergana"),
+    "Xorazm viloyati": ("xorazm", "khorezm"),
+    "Toshkent shahri": ("toshkentshahri", "tashkentcity"),
+}
+
+_AREA_ALIASES = {
+    "Ishtixon tumani": ("Ishtikhan", "Ishtikhan District"),
+}
+
+
+def _area_name_matches(candidate, catalog_name):
+    candidate_key = _normalize_name(
+        str(candidate or "").replace(" tumani", "").replace(" shahri", "")
+    )
+    catalog_key = _normalize_name(
+        str(catalog_name or "").replace(" tumani", "").replace(" shahri", "")
+    )
+    aliases = _AREA_ALIASES.get(catalog_name, ())
+    accepted = {catalog_key, *(_normalize_name(alias) for alias in aliases)}
+    return candidate_key in accepted
+
+
+def _region_name_matches(candidate, catalog_region):
+    candidate_key = _normalize_name(candidate)
+    aliases = _REGION_ALIASES.get(catalog_region, ())
+    accepted = {
+        _normalize_name(catalog_region.replace(" viloyati", "").replace(" Respublikasi", "").replace(" shahri", "")),
+        *(_normalize_name(alias) for alias in aliases),
+    }
+    # Accept an exact administrative label or its explicit English alias.
+    return candidate_key in accepted or any(
+        candidate_key == alias + "region" for alias in accepted if alias
+    )
+
+
+def match_region_areas(matches, area_name, region_name):
+    """Return exact catalog-area matches inside the expected administrative region."""
+    result = []
+    for item in matches:
+        if not (
+            _region_name_matches(item.get("admin1", ""), region_name)
+            or _region_name_matches(item.get("admin2", ""), region_name)
+        ):
+            continue
+        if _area_name_matches(item.get("name", ""), area_name):
+            result.append(item)
+    return result
+
+
 async def search_cities(name):
     query = name.strip()
     normalized_query = _normalize_name(query)
     if not normalized_query:
         return []
 
+    # Try documented spelling variants where the geocoder uses English
+    # transliteration (for example Ishtixon / Ishtikhan).
+    aliases = _AREA_ALIASES.get(query + " tumani", ())
+    search_terms = list(dict.fromkeys([query, *aliases]))
     timeout = aiohttp.ClientTimeout(total=15)
-    params = {
-        "name": query,
-        "count": 20,
-        "language": "uz",
-        "format": "json",
-        "countryCode": "UZ",
-    }
+    uz_results = []
 
     async with aiohttp.ClientSession(timeout=timeout) as session:
-        async with session.get(GEO, params=params) as response:
-            response.raise_for_status()
-            results = (await response.json()).get("results", [])
+        for term in search_terms:
+            params = {
+                "name": term,
+                "count": 20,
+                "language": "en",
+                "format": "json",
+                "countryCode": "UZ",
+            }
+            async with session.get(GEO, params=params) as response:
+                response.raise_for_status()
+                results = (await response.json()).get("results", [])
+            uz_results.extend(
+                item for item in results
+                if (item.get("country_code") or "").upper() == "UZ"
+            )
 
-    # Faqat O'zbekiston natijalarini qoldiramiz.
-    uz_results = [
-        item for item in results
-        if (item.get("country_code") or "").upper() == "UZ"
-    ]
-
-    # Aniq shahar nomi topilsa, boshqa nomdosh joylarni ko'rsatmaymiz.
-    exact = [
+    accepted_names = {
+        normalized_query,
+        *(_normalize_name(alias) for alias in aliases),
+    }
+    candidates = [
         item for item in uz_results
-        if _normalize_name(item.get("name", "")) == normalized_query
+        if _normalize_name(item.get("name", "")) in accepted_names
+        or any(
+            _normalize_name(item.get("name", "")).startswith(key)
+            for key in accepted_names
+        )
     ]
-    if exact:
-        candidates = exact
-    else:
-        # Aniq moslik bo'lmasa, faqat so'rov bilan boshlanadigan
-        # shahar/tuman nomlarini qoldiramiz.
-        candidates = [
-            item for item in uz_results
-            if _normalize_name(item.get("name", "")).startswith(normalized_query)
-        ]
 
     unique = []
     seen = set()
@@ -113,20 +177,24 @@ def match_city_districts(matches, district_name, region_name, city_name):
         item_name = _normalize_name(
             str(item.get("name", "")).replace(" tumani", "").replace(" shahri", "")
         )
-        admin1 = _normalize_name(item.get("admin1", ""))
+        admin1 = item.get("admin1", "")
+        admin2_raw = item.get("admin2", "")
         admin2 = _normalize_name(
-            str(item.get("admin2", "")).replace(" tumani", "").replace(" shahri", "")
+            str(admin2_raw).replace(" tumani", "").replace(" shahri", "")
         )
-        if not any(region_key in value for value in (admin1, admin2)):
+        if not (
+            _region_name_matches(admin1, region_name)
+            or _region_name_matches(admin2_raw, region_name)
+        ):
             continue
 
         parent_city_matches = city_key == admin2 or city_key in admin2
         district_matches = (
-            item_name == district_key
+            _area_name_matches(item.get("name", ""), district_name)
             or district_key == admin2
             or district_key in admin2
         )
-        if parent_city_matches and item_name == district_key:
+        if parent_city_matches and _area_name_matches(item.get("name", ""), district_name):
             exact.append(item)
         elif item_name == city_key and district_matches:
             exact.append(item)
