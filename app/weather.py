@@ -4,6 +4,7 @@ import math
 import unicodedata
 
 from .weather_sources import get_met_weather
+from .station_observations import get_nearest_station_observation
 from .area_coordinates import AREA_COORDINATES
 
 log = logging.getLogger("theweatheruz.weather")
@@ -321,6 +322,64 @@ def _validate_weather_data(data):
     return data
 
 
+
+async def _attach_station_observation(data, lat, lon):
+    """Prefer the nearest fresh station observation for current conditions."""
+    try:
+        observation = await asyncio.wait_for(
+            get_nearest_station_observation(lat, lon),
+            timeout=25,
+        )
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        log.warning("Nearest station observation unavailable; keeping model current: %s", exc)
+        return data
+
+    if not observation:
+        return data
+
+    enriched = dict(data)
+    current = dict(data.get("current") or {})
+    field_map = {
+        "temperature_2m": "temperature",
+        "relative_humidity_2m": "humidity",
+        "precipitation": "precipitation",
+        "wind_speed_10m": "wind_speed",
+        "wind_direction_10m": "wind_direction",
+        "wind_gusts_10m": "wind_gust",
+        "pressure_msl": "pressure",
+        "weather_code": "weather_code",
+    }
+    for target, source in field_map.items():
+        value = observation.get(source)
+        if value is not None:
+            current[target] = value
+
+    if observation.get("temperature") is not None:
+        current["apparent_temperature"] = None
+
+    observed_at = observation.get("observed_at")
+    if observed_at:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        try:
+            stamp = datetime.fromisoformat(str(observed_at).replace("Z", "+00:00"))
+            current["time"] = stamp.astimezone(ZoneInfo("Asia/Tashkent")).strftime("%Y-%m-%dT%H:%M")
+        except (TypeError, ValueError):
+            pass
+
+    enriched["current"] = current
+    enriched["_observation"] = {
+        "provider": "Meteostat",
+        "station_id": observation.get("station_id"),
+        "station_name": observation.get("station_name"),
+        "distance_km": observation.get("distance_km"),
+        "observed_at": observation.get("observed_at"),
+        "source": observation.get("source"),
+    }
+    return enriched
+
 async def get_weather(lat, lon):
     cache_key = (round(float(lat), 3), round(float(lon), 3))
     now = time.monotonic()
@@ -378,6 +437,7 @@ async def get_weather(lat, lon):
                                 data = await response.json()
                                 _validate_weather_data(data)
                                 data["_provider"] = "Open-Meteo"
+                                data = await _attach_station_observation(data, lat, lon)
                                 _WEATHER_CACHE[cache_key] = {
                                     "saved_at": time.monotonic(),
                                     "data": data,
@@ -396,6 +456,7 @@ async def get_weather(lat, lon):
             try:
                 data = await get_met_weather(lat, lon)
                 _validate_weather_data(data)
+                data = await _attach_station_observation(data, lat, lon)
             except Exception:
                 log.exception("Backup forecast provider also failed")
                 raise primary_error
@@ -422,6 +483,7 @@ def _attribution(data):
 def format_weather(city, data):
     current = data.get("current", {})
     daily = data.get("daily", {})
+    observation = data.get("_observation")
     code = current.get("weather_code")
     feels_like = current.get("apparent_temperature")
     feels_text = f" (his qilinishi {feels_like}°C)" if feels_like is not None else ""
@@ -432,6 +494,21 @@ def format_weather(city, data):
     def value(key):
         values = daily.get(key) or ["—"]
         return show(values[0])
+
+    if observation:
+        source_note = (
+            f"<i>Joriy ob-havo: eng yaqin stansiya kuzatuvi — "
+            f"{observation.get('station_name') or observation.get('station_id')}, "
+            f"{observation.get('distance_km')} km. "
+            f"Kuzatuv vaqti: {observation.get('observed_at')} UTC.</i>\n"
+            f"<i><a href=\"https://meteostat.net/\">Meteostat</a> • "
+            f"<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a></i>\n"
+        )
+    else:
+        source_note = (
+            f"<i>Model hisob-kitobi, stansiyaning bevosita o‘lchovi emas. "
+            f"Ma’lumot vaqti: {show(current.get('time'))} (mahalliy vaqt).</i>\n"
+        )
 
     return (
         f"🌤 <b>{city}</b>\n\n"
@@ -448,11 +525,9 @@ def format_weather(city, data):
         f"{value('temperature_2m_max')}°C\n"
         f"☔ Yog‘ingarchilik ehtimoli: "
         f"{value('precipitation_probability_max')}%\n\n"
-        f"<i>Model hisob-kitobi, stansiyaning bevosita o‘lchovi emas. "
-        f"Ma’lumot vaqti: {show(current.get('time'))} (mahalliy vaqt).</i>\n"
-        f"<i>{_attribution(data)}</i>"
+        f"{source_note}"
+        f"<i>Prognoz: {_attribution(data)}</i>"
     )
-
 
 def format_forecast(city, data, days=7):
     """Render readable hourly + daily Telegram forecasts without inventing values."""
