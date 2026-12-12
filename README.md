@@ -11,7 +11,8 @@ Python 3.11 yoki yangiroq versiya kerak. `requirements.txt` paketlarini o'rnatin
 - Service turi: **Web Service**
 - Build Command: `pip install -r requirements.txt`
 - Start Command: `python -m app.main`
-- Environment: `BOT_TOKEN`, `CRON_SECRET`, `DB_PATH=data/weather.db`, `UPDATE_INTERVAL_MINUTES=10`
+- Environment: `BOT_TOKEN`, `CRON_SECRET`, `DB_PATH=data/weather.db`, `UPDATE_INTERVAL_MINUTES=10`.
+- Render automatically provides `RENDER_EXTERNAL_URL`; the bot uses this to register a Telegram webhook. Do not run a second polling process with the same bot token.
 
 `CRON_SECRET` uchun uzun, tasodifiy maxfiy qiymat belgilang. Uni GitHub'ga joylamang.
 
@@ -23,6 +24,8 @@ Cron-job.org'da har 10 daqiqada quyidagi so'rovni yuboring:
 - Method: `POST`
 - Header: `X-Cron-Secret: YOUR_CRON_SECRET`
 - Body: bo'sh
+
+Render’da Telegram yangilanishlari maxfiy, token asosida yaratilgan webhook manzili orqali qabul qilinadi; webhook siri bot tokenidan hosil qilinadi va alohida environment qiymati talab qilmaydi. Mahalliy ishga tushirishda `RENDER_EXTERNAL_URL` bo‘lmasa polling rejimi ishlaydi.
 
 `GET /health` faqat xizmat holatini tekshiradi va ob-havo yubormaydi. `POST /cron` esa faol manzillarga ob-havo xabarini yuboradi. Himoya uchun to'g'ri `X-Cron-Secret` headeri shart.
 
