@@ -1,5 +1,10 @@
 import aiohttp
+import logging
 import unicodedata
+
+from .weather_sources import get_met_weather
+
+log = logging.getLogger("theweatheruz.weather")
 
 GEO = "https://geocoding-api.open-meteo.com/v1/search"
 API = "https://api.open-meteo.com/v1/forecast"
@@ -172,35 +177,50 @@ async def get_weather(lat, lon):
             "timezone": "auto",
         }
 
-        timeout = aiohttp.ClientTimeout(total=25, connect=10)
-        async with _WEATHER_SEMAPHORE:
-            async with aiohttp.ClientSession(timeout=timeout) as session:
-                for attempt in range(4):
-                    try:
-                        async with session.get(API, params=params) as response:
-                            if response.status == 429 or response.status >= 500:
-                                if attempt == 3:
-                                    response.raise_for_status()
-                                retry_after = response.headers.get("Retry-After")
-                                try:
-                                    delay = float(retry_after) if retry_after else 2 ** attempt
-                                except ValueError:
-                                    delay = 2 ** attempt
-                                await asyncio.sleep(min(max(delay, 1), 30))
-                                continue
-                            response.raise_for_status()
-                            data = await response.json()
-                            _WEATHER_CACHE[cache_key] = {
-                                "saved_at": time.monotonic(),
-                                "data": data,
-                            }
-                            return data
-                    except (aiohttp.ClientError, asyncio.TimeoutError):
-                        if attempt == 3:
-                            raise
-                        await asyncio.sleep(min(2 ** attempt, 8))
-
-        raise RuntimeError("Ob-havo xizmatidan javob olinmadi")
+        try:
+            timeout = aiohttp.ClientTimeout(total=25, connect=10)
+            async with _WEATHER_SEMAPHORE:
+                async with aiohttp.ClientSession(timeout=timeout) as session:
+                    for attempt in range(4):
+                        try:
+                            async with session.get(API, params=params) as response:
+                                if response.status == 429 or response.status >= 500:
+                                    if attempt == 3:
+                                        response.raise_for_status()
+                                    retry_after = response.headers.get("Retry-After")
+                                    try:
+                                        delay = float(retry_after) if retry_after else 2 ** attempt
+                                    except ValueError:
+                                        delay = 2 ** attempt
+                                    await asyncio.sleep(min(max(delay, 1), 30))
+                                    continue
+                                response.raise_for_status()
+                                data = await response.json()
+                                _WEATHER_CACHE[cache_key] = {
+                                    "saved_at": time.monotonic(),
+                                    "data": data,
+                                }
+                                return data
+                        except (aiohttp.ClientError, asyncio.TimeoutError):
+                            if attempt == 3:
+                                raise
+                            await asyncio.sleep(min(2 ** attempt, 8))
+    
+            raise RuntimeError("Ob-havo xizmatidan javob olinmadi")
+        except asyncio.CancelledError:
+            raise
+        except Exception as primary_error:
+            log.warning("Primary forecast provider unavailable; trying backup provider: %s", primary_error)
+            try:
+                data = await get_met_weather(lat, lon)
+            except Exception:
+                log.exception("Backup forecast provider also failed")
+                raise primary_error
+            _WEATHER_CACHE[cache_key] = {
+                "saved_at": time.monotonic(),
+                "data": data,
+            }
+            return data
 
 
 def format_weather(city, data):
@@ -274,6 +294,9 @@ def format_forecast(city, data, days=7):
                 f"{date}: {CODES.get(code, '—')}, {low}…{high}°C, "
                 f"yog‘in {rain}% ({amount} mm), quyosh {sunrise}/{sunset}"
             )
+
+    if len(daily_times) < days:
+        lines.append("\\n<i>Tanlangan davr uchun barcha kunlar bo‘yicha prognoz mavjud emas.</i>")
 
     if days > 7:
         lines.append(
