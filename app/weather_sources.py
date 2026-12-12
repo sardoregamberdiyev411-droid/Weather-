@@ -165,7 +165,7 @@ def normalize_met_data(payload):
         "weather_code": current_point["weather_code"],
         "pressure_msl": current_point["pressure"],
     }
-    return {"current": current, "hourly": hourly, "daily": daily}
+    return {"current": current, "hourly": hourly, "daily": daily, "_provider": "MET Norway"}
 
 
 async def get_met_weather(lat, lon):
