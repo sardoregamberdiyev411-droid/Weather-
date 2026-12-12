@@ -1,6 +1,6 @@
 import unittest
 
-from app.regions import REGIONS
+from app.regions import REGIONS, area_menu_options
 
 
 class RegionCatalogTests(unittest.TestCase):
@@ -104,6 +104,16 @@ class RegionCatalogTests(unittest.TestCase):
         )
         self.assertNotIn("Davlatobod tumani", region["districts"])
         self.assertNotIn("Yangi Namangan tumani", region["districts"])
+
+    def test_namangan_city_is_selectable_and_has_separate_district_menu(self):
+        region = next(item for item in REGIONS if item["id"] == "nm")
+        options = area_menu_options(region)
+        self.assertIn(("area", 0, "Namangan shahri"), options)
+        self.assertIn(
+            ("citydistricts", 0, "Namangan shahri — ichki tumanlari"),
+            options,
+        )
+        self.assertIn(("area", 1, "Mingbuloq tumani"), options)
 
     def test_samarkand_city_and_district_are_separate(self):
         region = next(item for item in REGIONS if item["id"] == "sa")
