@@ -181,11 +181,6 @@ async def receive_gps(message: Message):
         f"Koordinatalar: {location.latitude:.5f}, {location.longitude:.5f}",
         reply_markup=ReplyKeyboardRemove(),
     )
-    await bot.send_location(
-        message.chat.id,
-        latitude=location.latitude,
-        longitude=location.longitude,
-    )
     await send_weather(
         message.chat.id,
         city_name,
