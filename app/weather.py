@@ -453,7 +453,7 @@ def format_forecast(city, data, days=7):
 
     if count < days:
         lines.append(
-            f"\nℹ️ Hozircha {count} kunlik ma’lumot mavjud. "
+            f"\nℹ️ Hozircha {count} kun uchun prognoz mavjud. "
             "Zaxira manbada prognoz muddati qisqaroq bo‘lishi mumkin."
         )
 
@@ -467,8 +467,8 @@ def format_forecast(city, data, days=7):
     if observed_time:
         lines.append(f"\n🕒 <i>Model yangilanishidagi joriy vaqt: {observed_time}</i>")
     lines.append(
-        "\n<i>Qiymatlar prognoz modelidan olinadi; "
-        "bevosita meteorologik stansiya o‘lchovi emas.</i>"
+        "\n<i>Qiymatlar prognoz modelidan olinadi; bu stansiyaning bevosita o‘lchovi emas.</i>"
+        "
     )
     lines.append(f"<i>{_attribution(data)}</i>")
     return "\n".join(lines)
