@@ -379,7 +379,7 @@ def format_forecast(city, data, days=7):
 
     lines = [
         f"📍 <b>{city}</b>",
-        f"📅 <b>{count} kunlik ob-havo prognozi</b>",
+        f"📅 <b>{count} kunlik prognoz</b>",
     ]
 
     # The 14-day view focuses on the longer outlook; the 24-hour detail
