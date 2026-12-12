@@ -115,7 +115,7 @@ class BackupProviderTests(unittest.TestCase):
     def test_fourteen_day_request_does_not_claim_unavailable_backup_days(self):
         data = normalize_met_data({"properties": {"timeseries": [
             {
-                "time": (datetime.now(timezone.utc) + timedelta(hours=6 * index)).isoformat(),
+                "time": (datetime.now(timezone.utc) + timedelta(days=index)).isoformat(),
                 "data": {
                     "instant": {"details": {"air_temperature": 18 + index}},
                     "next_6_hours": {
