@@ -102,9 +102,9 @@ def match_city_districts(matches, district_name, region_name):
     exact = []
 
     for item in matches:
-        item_name = _normalize_name(item.get("name", ""))
+        item_name = _normalize_name(str(item.get("name", "")).replace(" tumani", ""))
         admin1 = _normalize_name(item.get("admin1", ""))
-        admin2 = _normalize_name(item.get("admin2", ""))
+        admin2 = _normalize_name(str(item.get("admin2", "")).replace(" tumani", ""))
         if not any(region_key in value for value in (admin1, admin2)):
             continue
         if (
