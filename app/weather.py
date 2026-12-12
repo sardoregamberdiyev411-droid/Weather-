@@ -89,6 +89,34 @@ async def search_cities(name):
     return unique[:8]
 
 
+def match_city_districts(matches, district_name, region_name):
+    """Keep exact internal-city-district matches inside the expected region."""
+    district = district_name.replace(" tumani", "").strip()
+    region = (
+        region_name.replace(" viloyati", "")
+        .replace(" Respublikasi", "")
+        .strip()
+    )
+    district_key = _normalize_name(district)
+    region_key = _normalize_name(region)
+    exact = []
+
+    for item in matches:
+        item_name = _normalize_name(item.get("name", ""))
+        admin1 = _normalize_name(item.get("admin1", ""))
+        admin2 = _normalize_name(item.get("admin2", ""))
+        if not any(region_key in value for value in (admin1, admin2)):
+            continue
+        if (
+            item_name == district_key
+            or district_key == admin2
+            or district_key in admin2
+        ):
+            exact.append(item)
+
+    return exact
+
+
 import asyncio
 import time
 
