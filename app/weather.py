@@ -324,66 +324,149 @@ def format_weather(city, data):
     )
 
 
-
 def format_forecast(city, data, days=7):
-    current = data.get("current", {})
-    hourly = data.get("hourly", {})
-    daily = data.get("daily", {})
+    """Render readable hourly + daily Telegram forecasts without inventing values."""
+    from datetime import date, datetime
+
+    current = data.get("current") or {}
+    hourly = data.get("hourly") or {}
+    daily = data.get("daily") or {}
     daily_times = daily.get("time") or []
-    available_days = min(days, len(daily_times)) if daily_times else 0
-    shown_days = available_days if available_days and available_days < days else days
-    lines = [f"📅 <b>{city} — {shown_days} kunlik prognoz</b>"]
+    count = min(max(int(days), 1), len(daily_times))
+    provider = data.get("_provider", "Open-Meteo")
 
-    def show(value):
-        return "—" if value is None else value
+    def value_at(section, key, index):
+        values = section.get(key) or []
+        return values[index] if index < len(values) else None
 
-    times = hourly.get("time") or []
-    now = str(current.get("time") or "")
-    start = next((i for i, stamp in enumerate(times) if stamp >= now), 0)
-    end = min(start + 24, len(times))
-    if end > start:
-        lines.append("\n<b>⏱ Keyingi 24 soat</b>")
-        for i in range(start, end):
-            stamp = str(times[i])
-            hour = stamp[-5:] if len(stamp) >= 5 else stamp
-            temp = (hourly.get("temperature_2m") or [])[i]
-            rain = (hourly.get("precipitation_probability") or [])[i]
-            wind = (hourly.get("wind_speed_10m") or [])[i]
-            code = (hourly.get("weather_code") or [])[i]
-            description = CODES.get(code, "—")
+    def number(value, digits=0):
+        if value is None:
+            return "—"
+        try:
+            numeric = float(value)
+            return f"{numeric:.{digits}f}" if digits else f"{numeric:.0f}"
+        except (TypeError, ValueError, OverflowError):
+            return "—"
+
+    def weather_icon(code):
+        if code in (0, 1):
+            return "☀️"
+        if code == 2:
+            return "🌤"
+        if code == 3:
+            return "☁️"
+        if code in (45, 48):
+            return "🌫"
+        if code in (51, 53, 55, 61, 63, 65, 80, 81, 82):
+            return "🌧"
+        if code in (71, 73, 75):
+            return "❄️"
+        if code in (95, 96, 99):
+            return "⛈"
+        return "🌡"
+
+    weekdays = (
+        "Dushanba", "Seshanba", "Chorshanba", "Payshanba",
+        "Juma", "Shanba", "Yakshanba",
+    )
+
+    def date_label(raw):
+        try:
+            parsed = date.fromisoformat(str(raw))
+            return f"{parsed.day:02d}.{parsed.month:02d} • {weekdays[parsed.weekday()]}"
+        except (TypeError, ValueError):
+            return str(raw)
+
+    lines = [
+        f"📍 <b>{city}</b>",
+        f"📅 <b>{count} kunlik prognoz</b>",
+    ]
+
+    # The 14-day view focuses on the longer outlook; the 24-hour detail
+    # remains in /forecast so the two commands do not repeat a large block.
+    if days <= 7:
+        times = hourly.get("time") or []
+        current_time = str(current.get("time") or "")
+        start = 0
+        if current_time:
+            for index, stamp in enumerate(times):
+                if str(stamp) >= current_time:
+                    start = index
+                    break
+            else:
+                start = len(times)
+
+        end = min(start + 24, len(times))
+        if end > start:
+            lines.append("\n━━━━━━━━━━━━━━━━━━")
+            lines.append("⏱ <b>Keyingi 24 soat</b>")
+            lines.append("<i>Har bir qatorda alohida soat ko‘rsatilgan</i>")
+            for index in range(start, end):
+                stamp = str(times[index])
+                hour = stamp[11:16] if len(stamp) >= 16 else stamp
+                temp = number(value_at(hourly, "temperature_2m", index))
+                rain = number(value_at(hourly, "precipitation_probability", index))
+                wind = number(value_at(hourly, "wind_speed_10m", index))
+                code = value_at(hourly, "weather_code", index)
+                icon = weather_icon(code)
+                lines.append(
+                    f"<code>{hour}</code>  {icon} <b>{temp}°C</b>"
+                    f"  •  💧 {rain}%  •  💨 {wind} km/soat"
+                )
+
+    if count:
+        lines.append("\n━━━━━━━━━━━━━━━━━━")
+        lines.append("🗓 <b>Kunlik prognoz</b>")
+        for index in range(count):
+            raw_date = daily_times[index]
+            code = value_at(daily, "weather_code", index)
+            low = number(value_at(daily, "temperature_2m_min", index))
+            high = number(value_at(daily, "temperature_2m_max", index))
+            rain_chance = number(
+                value_at(daily, "precipitation_probability_max", index)
+            )
+            rain_amount = number(value_at(daily, "precipitation_sum", index), 1)
+            sunrise = value_at(daily, "sunrise", index)
+            sunset = value_at(daily, "sunset", index)
+
+            def clock(raw):
+                if not raw or raw == "—":
+                    return None
+                text = str(raw)
+                return text[-5:] if len(text) >= 5 else text
+
+            sun_parts = []
+            if clock(sunrise):
+                sun_parts.append(f"🌅 {clock(sunrise)}")
+            if clock(sunset):
+                sun_parts.append(f"🌇 {clock(sunset)}")
+            sun_text = "  •  ".join(sun_parts)
+
             lines.append(
-                f"{hour} • {show(temp)}°C • {description} • "
-                f"yog‘in {show(rain)}% • shamol {show(wind)} km/soat"
+                f"\n<b>{date_label(raw_date)}</b>"
+                f"\n{weather_icon(code)} {CODES.get(code, 'Holat aniqlanmadi')}"
+                f"  •  🌡 <b>{low}° / {high}°C</b>"
+                f"\n☔ Ehtimol: <b>{rain_chance}%</b>"
+                f"  •  Miqdor: <b>{rain_amount} mm</b>"
+                + (f"\n{sun_text}" if sun_text else "")
             )
 
-    if daily_times:
-        lines.append("\n<b>🗓 Kunlik prognoz</b>")
-        count = min(days, len(daily_times))
-        for i in range(count):
-            date = daily_times[i]
-            code = (daily.get("weather_code") or [])[i]
-            low = (daily.get("temperature_2m_min") or [])[i]
-            high = (daily.get("temperature_2m_max") or [])[i]
-            rain = (daily.get("precipitation_probability_max") or [])[i]
-            amount = (daily.get("precipitation_sum") or [])[i]
-            sunrise = (daily.get("sunrise") or ["—"] * count)[i]
-            sunset = (daily.get("sunset") or ["—"] * count)[i]
-            sunrise = str(sunrise)[-5:] if sunrise else "—"
-            sunset = str(sunset)[-5:] if sunset else "—"
-            lines.append(
-                f"{date}: {CODES.get(code, '—')}, {show(low)}…{show(high)}°C, "
-                f"yog‘in {show(rain)}% ({show(amount)} mm), quyosh {sunrise}/{sunset}"
-            )
-
-    if len(daily_times) < days:
-        lines.append(f"\n<i>Hozircha {len(daily_times)} kun uchun prognoz mavjud.</i>")
+    if count < days:
+        lines.append(
+            f"\nℹ️ Hozircha {count} kun uchun prognoz mavjud. "
+            "Zaxira manbada prognoz muddati qisqaroq bo‘lishi mumkin."
+        )
 
     if days > 7:
         lines.append(
-            "\n<i>Eslatma: 8–14 kunlik prognozning noaniqligi "
-            "odatda yuqoriroq bo‘ladi.</i>"
+            "\n<i>8–14 kunlik prognoz uzoq muddatli model bahosidir; "
+            "yaqin kunlarga qaraganda noaniqligi yuqoriroq.</i>"
         )
-    lines.append("\n<i>Prognoz model hisob-kitobidir; stansiyaning bevosita o‘lchovi "
-                 "yoki rasmiy ogohlantirish emas.</i>")
+
+    observed_time = current.get("time")
+    if observed_time:
+        lines.append(f"\n🕒 <i>Model yangilanishidagi joriy vaqt: {observed_time}</i>")
+    lines.append("\n<i>Qiymatlar prognoz modelidan olinadi; bu stansiyaning bevosita o‘lchovi emas.</i>")
     lines.append(f"<i>{_attribution(data)}</i>")
     return "\n".join(lines)
+
