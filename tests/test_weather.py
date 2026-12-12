@@ -7,9 +7,13 @@ from app.weather import (
     format_weather,
     match_city_districts,
     match_region_areas,
+    search_cities,
+    _catalog_coordinate_matches,
     _validate_weather_data,
 )
 from app.weather_sources import normalize_met_data
+from app.area_coordinates import AREA_COORDINATES
+from app.regions import REGIONS
 
 
 def sample_data():
@@ -158,6 +162,42 @@ class BackupProviderTests(unittest.TestCase):
         self.assertIn("9 kunlik prognoz", result)
         self.assertIn("Hozircha 9 kun uchun prognoz mavjud", result)
 
+
+
+
+class CatalogCoordinateTests(unittest.IsolatedAsyncioTestCase):
+    def test_coordinate_catalog_covers_all_175_districts_and_31_cities(self):
+        expected = {
+            (region["name"], area)
+            for region in REGIONS
+            for area in [*region["districts"], *region["cities"]]
+        }
+        self.assertEqual(set(AREA_COORDINATES), expected)
+        self.assertEqual(len(AREA_COORDINATES), 206)
+
+    async def test_ishtixon_uses_samarkand_boundary_centroid(self):
+        matches = await search_cities("Ishtixon tumani")
+        exact = match_region_areas(
+            matches, "Ishtixon tumani", "Samarqand viloyati"
+        )
+        self.assertEqual(len(exact), 1)
+        self.assertEqual(exact[0]["name"], "Ishtixon tumani")
+        self.assertEqual(exact[0]["admin1"], "Samarqand viloyati")
+        self.assertEqual(exact[0]["coordinate_source"], "OSM administrative boundary centroid")
+        self.assertGreater(exact[0]["latitude"], 39)
+        self.assertLess(exact[0]["latitude"], 41)
+        self.assertGreater(exact[0]["longitude"], 66)
+        self.assertLess(exact[0]["longitude"], 67)
+
+    async def test_same_named_city_and_district_keep_separate_coordinates(self):
+        district = await search_cities("Buxoro tumani")
+        city = await search_cities("Buxoro shahri")
+        self.assertEqual([item["name"] for item in district], ["Buxoro tumani"])
+        self.assertEqual([item["name"] for item in city], ["Buxoro shahri"])
+
+    def test_nested_namangan_city_districts_do_not_reuse_city_coordinates(self):
+        self.assertEqual(_catalog_coordinate_matches("Davlatobod tumani"), [])
+        self.assertEqual(_catalog_coordinate_matches("Yangi Namangan tumani"), [])
 
 
 class RegionAreaGeocodingTests(unittest.TestCase):
