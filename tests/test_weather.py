@@ -113,7 +113,7 @@ class CityDistrictGeocodingTests(unittest.TestCase):
             "admin2": "Namangan tumani",
         }]
         self.assertEqual(
-            match_city_districts(matches, "Davlatobod tumani", "Namangan viloyati"),
+            match_city_districts(matches, "Davlatobod tumani", "Namangan viloyati", "Namangan shahri"),
             [],
         )
 
