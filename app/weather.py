@@ -4,6 +4,7 @@ import math
 import unicodedata
 
 from .weather_sources import get_met_weather
+from .area_coordinates import AREA_COORDINATES
 
 log = logging.getLogger("theweatheruz.weather")
 
@@ -105,6 +106,39 @@ def _region_name_matches(candidate, catalog_region):
     return bool(candidate_key) and candidate_key in accepted
 
 
+def _area_type_matches(candidate, catalog_area):
+    """Keep same-named city and district entries separate."""
+    candidate_text = str(candidate or "").casefold()
+    catalog_text = str(catalog_area or "").casefold()
+    candidate_is_city = candidate_text.endswith((" shahri", " city", " shahar"))
+    catalog_is_city = catalog_text.endswith((" shahri", " city", " shahar"))
+    candidate_is_district = candidate_text.endswith((" tumani", " district"))
+    catalog_is_district = catalog_text.endswith((" tumani", " district"))
+    if candidate_is_city and catalog_is_district:
+        return False
+    if candidate_is_district and catalog_is_city:
+        return False
+    return True
+
+
+def _catalog_coordinate_matches(area_name):
+    """Return checked boundary-centroid candidates for a district or city name."""
+    result = []
+    for (region_name, catalog_area), (latitude, longitude) in AREA_COORDINATES.items():
+        if not _area_name_matches(catalog_area, area_name):
+            continue
+        result.append({
+            "name": catalog_area,
+            "admin1": region_name,
+            "admin2": region_name,
+            "country_code": "UZ",
+            "latitude": latitude,
+            "longitude": longitude,
+            "coordinate_source": "OSM administrative boundary centroid",
+        })
+    return result
+
+
 def match_region_areas(matches, area_name, region_name):
     """Return exact catalog-area matches inside the expected administrative region."""
     result = []
@@ -114,7 +148,10 @@ def match_region_areas(matches, area_name, region_name):
             or _region_name_matches(item.get("admin2", ""), region_name)
         ):
             continue
-        if _area_name_matches(item.get("name", ""), area_name):
+        if (
+            _area_type_matches(item.get("name", ""), area_name)
+            and _area_name_matches(item.get("name", ""), area_name)
+        ):
             result.append(item)
     return result
 
@@ -124,6 +161,12 @@ async def search_cities(name):
     normalized_query = _normalize_name(query)
     if not normalized_query:
         return []
+
+    # Prefer checked boundary centroids for the 175 districts and 31 cities.
+    # The two Namangan city-internal districts are intentionally not included.
+    catalog_matches = _catalog_coordinate_matches(query)
+    if catalog_matches:
+        return catalog_matches
 
     # Try catalog aliases for both districts and cities. The query passed by
     # the caller has its administrative suffix removed, so match by normalized

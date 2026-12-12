@@ -53,3 +53,14 @@ Cron-job xabar yuborish chastotasini belgilaydi, prognoz ma'lumotlari esa har bi
 Render bepul xizmatidagi fayl tizimi doimiy saqlash kafolatiga ega emas. Xizmat qayta yaratilsa, SQLite bazasidagi ulangan manzillar yo'qolishi mumkin. Barqaror ishlatish uchun doimiy disk yoki tashqi ma'lumotlar bazasi kerak bo'ladi.
 
 Bot tokeni va cron maxfiy kalitini hech qachon GitHub'ga joylamang.
+
+
+## Hudud koordinatalari va manba
+
+175 ta tuman va 31 ta viloyatga bo'ysunuvchi shahar uchun koordinatalar hududlarning ma'muriy chegara poligonlaridan hisoblangan WGS84 maydon markazlaridir. Bu nuqtalar meteorologik stansiya joylashuvi yoki rasmiy kuzatuv qiymati degani emas.
+
+- Chegara ma'lumotlari: [Uzbekistan administrative boundaries](https://github.com/negeloT/uzbekistan_borders), `LVL_3/GEOJSON_LVL_3/UZB_OSM_BORDER_LVL_3.geojson`.
+- Litsenziya: CC BY 4.0.
+- OSM ma'lumotlari: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+Namangan shahrining Davlatobod va Yangi Namangan ichki tumanlari ushbu 175+31 qatlamida alohida poligon sifatida berilmagan. Shu sababli ularga ota-shahar koordinatasi avtomatik berilmaydi; ular alohida geokoder natijasi viloyat va ota-shahar bilan tasdiqlangandagina saqlanadi.
