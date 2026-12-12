@@ -104,7 +104,15 @@ def _region_name_matches(candidate, catalog_region):
 def _catalog_coordinate_matches(area_name):
     """Return trusted catalog centroids for an exact district/city name."""
     result = []
+    query_is_city = str(area_name or "").casefold().endswith((" shahri", " city", " shahar"))
+    query_is_district = str(area_name or "").casefold().endswith((" tumani", " district"))
     for (region_name, catalog_area), (latitude, longitude) in AREA_COORDINATES.items():
+        catalog_is_city = str(catalog_area or "").casefold().endswith((" shahri", " city", " shahar"))
+        catalog_is_district = str(catalog_area or "").casefold().endswith((" tumani", " district"))
+        if query_is_city and not catalog_is_city:
+            continue
+        if query_is_district and not catalog_is_district:
+            continue
         if not _area_name_matches(catalog_area, area_name):
             continue
         result.append({
