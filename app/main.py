@@ -21,7 +21,7 @@ from aiogram.types import (
 
 from .config import load_config
 from .database import Database
-from .weather import search_cities, get_weather, format_weather, format_forecast
+from .weather import search_cities, match_city_districts, get_weather, format_weather, format_forecast
 from .regions import REGIONS, area_menu_options
 
 logging.basicConfig(level=logging.INFO)
@@ -277,21 +277,7 @@ async def choose_city_district(callback: CallbackQuery):
         log.exception("City district geocoding failed")
         matches = []
 
-    region_key = region["name"].replace(" viloyati", "").replace(" Respublikasi", "").casefold()
-    city_key = city_name.replace(" shahri", "").casefold()
-    district_key = query_name.casefold()
-    exact = []
-    for item in matches:
-        admin1 = str(item.get("admin1") or "").casefold()
-        admin2 = str(item.get("admin2") or "").casefold()
-        item_name = str(item.get("name") or "").casefold()
-        if region_key not in admin1 and region_key not in admin2:
-            continue
-        if district_key not in admin2 and district_key not in item_name:
-            continue
-        if item_name != city_key and district_key not in admin2:
-            continue
-        exact.append(item)
+    exact = match_city_districts(matches, district_name, region["name"])
 
     if not exact:
         await callback.answer("Koordinata hali tasdiqlanmagan", show_alert=True)
