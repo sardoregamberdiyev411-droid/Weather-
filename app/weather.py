@@ -1,5 +1,6 @@
 import aiohttp
 import logging
+import math
 import unicodedata
 
 from .weather_sources import get_met_weather
@@ -143,6 +144,57 @@ _WEATHER_CACHE_TTL = 600
 _WEATHER_SEMAPHORE = asyncio.Semaphore(2)
 
 
+def _validate_weather_data(data):
+    """Reject incomplete provider responses before they reach formatters/users."""
+    if not isinstance(data, dict):
+        raise ValueError("Ob-havo javobi obyekt ko‘rinishida emas")
+
+    current = data.get("current")
+    if not isinstance(current, dict):
+        raise ValueError("Joriy ob-havo bo‘limi mavjud emas")
+
+    current_time = current.get("time")
+    if not isinstance(current_time, str) or not current_time.strip():
+        raise ValueError("Joriy ob-havo vaqt belgisi mavjud emas")
+    try:
+        from datetime import datetime
+        datetime.fromisoformat(current_time.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("Joriy ob-havo vaqt belgisi noto‘g‘ri") from exc
+
+    temperature = current.get("temperature_2m")
+    if (
+        isinstance(temperature, bool)
+        or not isinstance(temperature, (int, float))
+        or not math.isfinite(float(temperature))
+    ):
+        raise ValueError("Joriy harorat qiymati yaroqsiz")
+
+    required_arrays = {
+        "hourly": (
+            "time", "temperature_2m", "precipitation_probability",
+            "wind_speed_10m", "weather_code",
+        ),
+        "daily": (
+            "time", "weather_code", "temperature_2m_min",
+            "temperature_2m_max", "precipitation_probability_max",
+            "precipitation_sum", "sunrise", "sunset",
+        ),
+    }
+    for section_name, keys in required_arrays.items():
+        section = data.get(section_name)
+        if not isinstance(section, dict):
+            raise ValueError(f"{section_name} prognoz bo‘limi mavjud emas")
+        arrays = [section.get(key) for key in keys]
+        if any(not isinstance(values, list) for values in arrays):
+            raise ValueError(f"{section_name} prognoz qatorlari to‘liq emas")
+        lengths = {len(values) for values in arrays}
+        if len(lengths) != 1 or not lengths or next(iter(lengths)) == 0:
+            raise ValueError(f"{section_name} prognoz qatorlari uzunligi mos emas")
+
+    return data
+
+
 async def get_weather(lat, lon):
     cache_key = (round(float(lat), 3), round(float(lon), 3))
     now = time.monotonic()
@@ -160,6 +212,7 @@ async def get_weather(lat, lon):
         params = {
             "latitude": lat,
             "longitude": lon,
+            "models": "best_match",
             "current": (
                 "temperature_2m,relative_humidity_2m,apparent_temperature,"
                 "precipitation,weather_code,wind_speed_10m,"
@@ -196,8 +249,7 @@ async def get_weather(lat, lon):
                                     continue
                                 response.raise_for_status()
                                 data = await response.json()
-                                if not isinstance(data, dict) or not data.get("current"):
-                                    raise ValueError("Asosiy ob-havo xizmati to‘liq ma’lumot qaytarmadi")
+                                _validate_weather_data(data)
                                 data["_provider"] = "Open-Meteo"
                                 _WEATHER_CACHE[cache_key] = {
                                     "saved_at": time.monotonic(),
@@ -216,6 +268,7 @@ async def get_weather(lat, lon):
             log.warning("Primary forecast provider unavailable; trying backup provider: %s", primary_error)
             try:
                 data = await get_met_weather(lat, lon)
+                _validate_weather_data(data)
             except Exception:
                 log.exception("Backup forecast provider also failed")
                 raise primary_error
@@ -265,7 +318,8 @@ def format_weather(city, data):
         f"{value('temperature_2m_max')}°C\n"
         f"☔ Yog‘ingarchilik ehtimoli: "
         f"{value('precipitation_probability_max')}%\n\n"
-        f"<i>Hisoblangan ma’lumot • {show(current.get('time'))} (mahalliy vaqt).</i>\n"
+        f"<i>Model hisob-kitobi, stansiyaning bevosita o‘lchovi emas. "
+        f"Ma’lumot vaqti: {show(current.get('time'))} (mahalliy vaqt).</i>\n"
         f"<i>{_attribution(data)}</i>"
     )
 
@@ -329,6 +383,7 @@ def format_forecast(city, data, days=7):
             "\n<i>Eslatma: 8–14 kunlik prognozning noaniqligi "
             "odatda yuqoriroq bo‘ladi.</i>"
         )
-    lines.append("\n<i>Prognoz hisob-kitoblariga asoslangan; rasmiy ogohlantirish emas.</i>")
+    lines.append("\n<i>Prognoz model hisob-kitobidir; stansiyaning bevosita o‘lchovi "
+                 "yoki rasmiy ogohlantirish emas.</i>")
     lines.append(f"<i>{_attribution(data)}</i>")
     return "\n".join(lines)

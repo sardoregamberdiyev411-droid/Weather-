@@ -6,6 +6,7 @@ from app.weather import (
     format_forecast,
     format_weather,
     match_city_districts,
+    _validate_weather_data,
 )
 from app.weather_sources import normalize_met_data
 
@@ -43,6 +44,30 @@ def sample_data():
     }
 
 
+class WeatherPayloadValidationTests(unittest.TestCase):
+    def test_accepts_complete_open_meteo_shaped_payload(self):
+        data = sample_data()
+        self.assertIs(_validate_weather_data(data), data)
+
+    def test_rejects_missing_hourly_series(self):
+        data = sample_data()
+        data["hourly"].pop("wind_speed_10m")
+        with self.assertRaisesRegex(ValueError, "qatorlari to‘liq emas"):
+            _validate_weather_data(data)
+
+    def test_rejects_misaligned_daily_series(self):
+        data = sample_data()
+        data["daily"]["sunset"].pop()
+        with self.assertRaisesRegex(ValueError, "uzunligi mos emas"):
+            _validate_weather_data(data)
+
+    def test_rejects_missing_current_temperature(self):
+        data = sample_data()
+        data["current"]["temperature_2m"] = None
+        with self.assertRaisesRegex(ValueError, "harorat qiymati yaroqsiz"):
+            _validate_weather_data(data)
+
+
 class WeatherFormatterTests(unittest.TestCase):
     def test_current_weather_contains_city_and_required_attribution(self):
         result = format_weather("Toshkent", sample_data())
@@ -50,6 +75,7 @@ class WeatherFormatterTests(unittest.TestCase):
         self.assertIn("Open-Meteo", result)
         self.assertIn("CC BY 4.0", result)
         self.assertNotIn("MET Norway", result)
+        self.assertIn("stansiyaning bevosita o‘lchovi emas", result)
 
     def test_seven_day_forecast_contains_hourly_and_daily_sections(self):
         result = format_forecast("Toshkent", sample_data(), 7)
@@ -58,6 +84,7 @@ class WeatherFormatterTests(unittest.TestCase):
         self.assertIn("7 kunlik prognoz", result)
         self.assertIn("Open-Meteo", result)
         self.assertIn("CC BY 4.0", result)
+        self.assertIn("stansiyaning bevosita o‘lchovi", result)
 
     def test_fourteen_day_forecast_has_uncertainty_note(self):
         result = format_forecast("Toshkent", sample_data(), 14)
