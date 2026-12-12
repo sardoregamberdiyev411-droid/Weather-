@@ -19,6 +19,41 @@ class RegionCatalogTests(unittest.TestCase):
         region = next(item for item in REGIONS if item["id"] == "to")
         self.assertIn("Toshkent tumani", region["districts"])
 
+    def test_city_catalog_matches_siat_administrative_city_rows(self):
+        expected_cities = {
+            "kr": ["Nukus shahri"],
+            "an": ["Andijon shahri", "Xonobod shahri"],
+            "bu": ["Buxoro shahri", "Kogon shahri"],
+            "ji": ["Jizzax shahri"],
+            "qa": ["Qarshi shahri", "Shahrisabz shahri"],
+            "na": ["Navoiy shahri", "Zarafshon shahri", "G‘ozg‘on shahri"],
+            "nm": ["Namangan shahri"],
+            "sa": ["Samarqand shahri", "Kattaqo‘rg‘on shahri"],
+            "su": ["Termiz shahri"],
+            "si": ["Guliston shahri", "Shirin shahri", "Yangiyer shahri"],
+            "to": [
+                "Nurafshon shahri",
+                "Olmaliq shahri",
+                "Angren shahri",
+                "Bekobod shahri",
+                "Chirchiq shahri",
+                "Ohangaron shahri",
+                "Yangiyo‘l shahri",
+            ],
+            "fa": [
+                "Farg‘ona shahri",
+                "Qo‘qon shahri",
+                "Quvasoy shahri",
+                "Marg‘ilon shahri",
+            ],
+            "xo": ["Urganch shahri", "Xiva shahri"],
+            "ts": [],
+        }
+        for region in REGIONS:
+            with self.subTest(region=region["id"]):
+                self.assertEqual(region["cities"], expected_cities[region["id"]])
+        self.assertEqual(sum(len(region["cities"]) for region in REGIONS), 31)
+
     def test_tashkent_city_uses_siat_spelling(self):
         region = next(item for item in REGIONS if item["id"] == "ts")
         self.assertIn("Sirg‘ali tumani", region["districts"])
