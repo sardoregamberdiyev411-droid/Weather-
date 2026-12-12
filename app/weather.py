@@ -196,6 +196,8 @@ async def get_weather(lat, lon):
                                     continue
                                 response.raise_for_status()
                                 data = await response.json()
+                                if not isinstance(data, dict) or not data.get("current"):
+                                    raise ValueError("Asosiy ob-havo xizmati to‘liq ma’lumot qaytarmadi")
                                 data["_provider"] = "Open-Meteo"
                                 _WEATHER_CACHE[cache_key] = {
                                     "saved_at": time.monotonic(),
