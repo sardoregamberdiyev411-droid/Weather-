@@ -196,6 +196,7 @@ async def get_weather(lat, lon):
                                     continue
                                 response.raise_for_status()
                                 data = await response.json()
+                                data["_provider"] = "Open-Meteo"
                                 _WEATHER_CACHE[cache_key] = {
                                     "saved_at": time.monotonic(),
                                     "data": data,
@@ -223,6 +224,19 @@ async def get_weather(lat, lon):
             return data
 
 
+def _attribution(data):
+    provider = data.get("_provider", "Open-Meteo")
+    if provider == "MET Norway":
+        return (
+            '<a href="https://api.met.no/">MET Norway ma’lumotlari asosida</a> • '
+            '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> • moslashtirilgan'
+        )
+    return (
+        '<a href="https://open-meteo.com/">Open-Meteo ob-havo ma’lumoti</a> • '
+        '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> • moslashtirilgan'
+    )
+
+
 def format_weather(city, data):
     current = data.get("current", {})
     daily = data.get("daily", {})
@@ -245,9 +259,8 @@ def format_weather(city, data):
         f"{value('temperature_2m_max')}°C\n"
         f"☔ Yog‘ingarchilik ehtimoli: "
         f"{value('precipitation_probability_max')}%\n\n"
-        f"<i>Model ma’lumoti • {current.get('time', '—')} (mahalliy vaqt). "
-        "Hisoblangan ob-havo ma’lumoti; bevosita stansiya kuzatuvi bo‘lmasligi mumkin.</i>\n"
-        "<i>Bu bevosita meteorologik stansiya kuzatuvi bo‘lmasligi mumkin.</i>"
+        f"<i>Hisoblangan ma’lumot • {current.get('time', '—')} (mahalliy vaqt).</i>\n"
+        f"<i>{_attribution(data)}</i>"
     )
 
 
@@ -256,7 +269,10 @@ def format_forecast(city, data, days=7):
     current = data.get("current", {})
     hourly = data.get("hourly", {})
     daily = data.get("daily", {})
-    lines = [f"📅 <b>{city} — {days} kunlik prognoz</b>"]
+    daily_times = daily.get("time") or []
+    available_days = min(days, len(daily_times)) if daily_times else 0
+    shown_days = available_days if available_days and available_days < days else days
+    lines = [f"📅 <b>{city} — {shown_days} kunlik prognoz</b>"]
 
     times = hourly.get("time") or []
     now = str(current.get("time") or "")
@@ -277,7 +293,6 @@ def format_forecast(city, data, days=7):
                 f"yog‘in {rain}% • shamol {wind} km/soat"
             )
 
-    daily_times = daily.get("time") or []
     if daily_times:
         lines.append("\n<b>🗓 Kunlik prognoz</b>")
         count = min(days, len(daily_times))
@@ -298,15 +313,13 @@ def format_forecast(city, data, days=7):
             )
 
     if len(daily_times) < days:
-        lines.append("\n<i>Tanlangan davr uchun barcha kunlar bo‘yicha prognoz mavjud emas.</i>")
+        lines.append(f"\n<i>Hozircha {len(daily_times)} kun uchun prognoz mavjud.</i>")
 
     if days > 7:
         lines.append(
             "\n<i>Eslatma: 8–14 kunlik prognozning noaniqligi "
             "odatda yuqoriroq bo‘ladi.</i>"
         )
-    lines.append(
-        "\n<i>Prognoz hisob-kitoblariga asoslangan. "
-        "Stansiyaning bevosita kuzatuvi yoki rasmiy ogohlantirish emas.</i>"
-    )
+    lines.append("\n<i>Prognoz hisob-kitoblariga asoslangan; rasmiy ogohlantirish emas.</i>")
+    lines.append(f"<i>{_attribution(data)}</i>")
     return "\n".join(lines)
