@@ -297,12 +297,14 @@ def _validate_weather_data(data):
     required_arrays = {
         "hourly": (
             "time", "temperature_2m", "precipitation_probability",
-            "wind_speed_10m", "weather_code",
+            "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m",
+            "pressure_msl", "apparent_temperature", "weather_code",
         ),
         "daily": (
             "time", "weather_code", "temperature_2m_min",
             "temperature_2m_max", "precipitation_probability_max",
-            "precipitation_sum", "sunrise", "sunset",
+            "precipitation_sum", "wind_speed_10m_max",
+            "wind_direction_10m_dominant", "sunrise", "sunset",
         ),
     }
     for section_name, keys in required_arrays.items():
@@ -343,12 +345,13 @@ async def get_weather(lat, lon):
                 "wind_direction_10m,wind_gusts_10m,pressure_msl"
             ),
             "hourly": (
-                "temperature_2m,precipitation_probability,precipitation,"
-                "weather_code,wind_speed_10m"
+                "temperature_2m,apparent_temperature,precipitation_probability,precipitation,"
+                "weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl"
             ),
             "daily": (
                 "weather_code,temperature_2m_max,temperature_2m_min,"
-                "precipitation_probability_max,precipitation_sum,sunrise,sunset"
+                "precipitation_probability_max,precipitation_sum,wind_speed_10m_max,"
+                "wind_direction_10m_dominant,sunrise,sunset"
             ),
             "forecast_days": 14,
             "timezone": "auto",
@@ -436,7 +439,10 @@ def format_weather(city, data):
         f"🌡 Harorat: <b>{show(current.get('temperature_2m'))}°C</b> "
         f"{feels_text}\n"
         f"💧 Namlik: {show(current.get('relative_humidity_2m'))}%\n"
-        f"💨 Shamol: {show(current.get('wind_speed_10m'))} km/soat\n"
+        f"💨 Shamol: {show(current.get('wind_speed_10m'))} km/soat "
+        f"(yo‘nalish {show(current.get('wind_direction_10m'))}°)\n"
+        f"🌬 Shamol kuchayishi: {show(current.get('wind_gusts_10m'))} km/soat\n"
+        f"🧭 Bosim: {show(current.get('pressure_msl'))} hPa\n"
         f"🌧 Yog‘ingarchilik: {show(current.get('precipitation'))} mm\n"
         f"📈 Bugun: {value('temperature_2m_min')}°C / "
         f"{value('temperature_2m_max')}°C\n"
@@ -530,12 +536,19 @@ def format_forecast(city, data, days=7):
                 hour = stamp[11:16] if len(stamp) >= 16 else stamp
                 temp = number(value_at(hourly, "temperature_2m", index))
                 rain = number(value_at(hourly, "precipitation_probability", index))
+                feels = number(value_at(hourly, "apparent_temperature", index))
                 wind = number(value_at(hourly, "wind_speed_10m", index))
+                gust = number(value_at(hourly, "wind_gusts_10m", index))
+                direction = number(value_at(hourly, "wind_direction_10m", index))
+                pressure = number(value_at(hourly, "pressure_msl", index))
+                rain_mm = number(value_at(hourly, "precipitation", index), 1)
                 code = value_at(hourly, "weather_code", index)
                 icon = weather_icon(code)
                 lines.append(
                     f"<code>{hour}</code>  {icon} <b>{temp}°C</b>"
-                    f"  •  💧 {rain}%  •  💨 {wind} km/soat"
+                    f"  •  his {feels}°  •  💧 {rain}% ({rain_mm} mm)\n"
+                    f"💨 {wind} km/soat, kuchayish {gust}, yo‘nalish {direction}° "
+                    f"• bosim {pressure} hPa"
                 )
 
     if count:
@@ -550,6 +563,8 @@ def format_forecast(city, data, days=7):
                 value_at(daily, "precipitation_probability_max", index)
             )
             rain_amount = number(value_at(daily, "precipitation_sum", index), 1)
+            wind_max = number(value_at(daily, "wind_speed_10m_max", index))
+            wind_direction = number(value_at(daily, "wind_direction_10m_dominant", index))
             sunrise = value_at(daily, "sunrise", index)
             sunset = value_at(daily, "sunset", index)
 
@@ -572,6 +587,7 @@ def format_forecast(city, data, days=7):
                 f"  •  🌡 <b>{low}° / {high}°C</b>"
                 f"\n☔ Ehtimol: <b>{rain_chance}%</b>"
                 f"  •  Miqdor: <b>{rain_amount} mm</b>"
+                f"\n💨 Shamol: {wind_max} km/soat, yo‘nalish {wind_direction}°"
                 + (f"\n{sun_text}" if sun_text else "")
             )
 

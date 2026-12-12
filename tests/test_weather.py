@@ -25,6 +25,9 @@ def sample_data():
             "apparent_temperature": 10,
             "relative_humidity_2m": 65,
             "wind_speed_10m": 8,
+            "wind_direction_10m": 180,
+            "wind_gusts_10m": 14,
+            "pressure_msl": 1013,
             "precipitation": 0,
             "weather_code": 1,
         },
@@ -35,6 +38,10 @@ def sample_data():
             "precipitation": [0] * 24,
             "weather_code": [1] * 24,
             "wind_speed_10m": [8] * 24,
+            "wind_direction_10m": [180] * 24,
+            "wind_gusts_10m": [14] * 24,
+            "pressure_msl": [1013] * 24,
+            "apparent_temperature": [10] * 24,
         },
         "daily": {
             "time": [f"2026-12-{day:02d}" for day in range(12, 26)],
@@ -43,6 +50,8 @@ def sample_data():
             "temperature_2m_max": [15] * 14,
             "precipitation_probability_max": [10] * 14,
             "precipitation_sum": [0] * 14,
+            "wind_speed_10m_max": [12] * 14,
+            "wind_direction_10m_dominant": [180] * 14,
             "sunrise": ["07:30"] * 14,
             "sunset": ["17:00"] * 14,
         },
@@ -81,6 +90,8 @@ class WeatherFormatterTests(unittest.TestCase):
         self.assertIn("CC BY 4.0", result)
         self.assertNotIn("MET Norway", result)
         self.assertIn("stansiyaning bevosita o‘lchovi emas", result)
+        self.assertIn("Shamol kuchayishi", result)
+        self.assertIn("1013 hPa", result)
 
     def test_seven_day_forecast_contains_hourly_and_daily_sections(self):
         result = format_forecast("Toshkent", sample_data(), 7)
@@ -90,6 +101,9 @@ class WeatherFormatterTests(unittest.TestCase):
         self.assertIn("Open-Meteo", result)
         self.assertIn("CC BY 4.0", result)
         self.assertIn("stansiyaning bevosita o‘lchovi", result)
+        self.assertIn("kuchayish", result)
+        self.assertIn("1013 hPa", result)
+        self.assertIn("Shamol:", result)
 
     def test_fourteen_day_forecast_has_uncertainty_note(self):
         result = format_forecast("Toshkent", sample_data(), 14)
