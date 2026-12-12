@@ -112,6 +112,24 @@ class BackupProviderTests(unittest.TestCase):
         self.assertIn("MET Norway", result)
         self.assertIn("CC BY 4.0", result)
 
+    def test_fourteen_day_request_does_not_claim_unavailable_backup_days(self):
+        data = normalize_met_data({"properties": {"timeseries": [
+            {
+                "time": (datetime.now(timezone.utc) + timedelta(hours=6 * index)).isoformat(),
+                "data": {
+                    "instant": {"details": {"air_temperature": 18 + index}},
+                    "next_6_hours": {
+                        "summary": {"symbol_code": "fair_day"},
+                        "details": {"precipitation_amount": 0, "probability_of_precipitation": 0},
+                    },
+                },
+            }
+            for index in range(9)
+        ]}})
+        result = format_forecast("Toshkent", data, 14)
+        self.assertIn("9 kunlik prognoz", result)
+        self.assertIn("Hozircha 9 kun uchun prognoz mavjud", result)
+
 
 class CityDistrictGeocodingTests(unittest.TestCase):
     def test_accepts_exact_district_name_inside_expected_region(self):
