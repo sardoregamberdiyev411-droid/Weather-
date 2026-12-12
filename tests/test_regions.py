@@ -35,6 +35,32 @@ class RegionCatalogTests(unittest.TestCase):
         self.assertEqual(city_district_count, 2)
         self.assertEqual(top_level_count + city_district_count, 177)
 
+    def test_each_region_matches_siat_district_total(self):
+        expected_counts = {
+            "kr": 16,
+            "an": 14,
+            "bu": 11,
+            "ji": 12,
+            "qa": 14,
+            "na": 8,
+            "nm": 13,
+            "sa": 14,
+            "su": 14,
+            "si": 8,
+            "to": 15,
+            "fa": 15,
+            "xo": 11,
+            "ts": 12,
+        }
+        for region in REGIONS:
+            city_district_count = sum(
+                len(items)
+                for items in region.get("city_districts", {}).values()
+            )
+            actual = len(region["districts"]) + city_district_count
+            with self.subTest(region=region["id"]):
+                self.assertEqual(actual, expected_counts[region["id"]])
+
     def test_namangan_city_districts_are_nested_under_city(self):
         region = next(item for item in REGIONS if item["id"] == "nm")
         self.assertEqual(
