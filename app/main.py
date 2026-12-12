@@ -277,7 +277,7 @@ async def choose_city_district(callback: CallbackQuery):
         log.exception("City district geocoding failed")
         matches = []
 
-    exact = match_city_districts(matches, district_name, region["name"])
+    exact = match_city_districts(matches, district_name, region["name"], city_name)
 
     if not exact:
         await callback.answer("Koordinata hali tasdiqlanmagan", show_alert=True)
