@@ -114,10 +114,10 @@ def _area_type_matches(candidate, catalog_area):
     catalog_is_city = catalog_text.endswith((" shahri", " city", " shahar"))
     candidate_is_district = candidate_text.endswith((" tumani", " district"))
     catalog_is_district = catalog_text.endswith((" tumani", " district"))
-    if candidate_is_city or catalog_is_city:
-        return candidate_is_city and catalog_is_city
-    if candidate_is_district or catalog_is_district:
-        return candidate_is_district and catalog_is_district
+    if candidate_is_city and catalog_is_district:
+        return False
+    if candidate_is_district and catalog_is_city:
+        return False
     return True
 
 
