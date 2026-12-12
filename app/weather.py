@@ -495,6 +495,21 @@ def format_weather(city, data):
         values = daily.get(key) or ["—"]
         return show(values[0])
 
+    if observation:
+        source_note = (
+            f"<i>Joriy ob-havo: eng yaqin stansiya kuzatuvi — "
+            f"{observation.get('station_name') or observation.get('station_id')}, "
+            f"{observation.get('distance_km')} km. "
+            f"Kuzatuv vaqti: {observation.get('observed_at')} UTC.</i>\n"
+            f"<i><a href=\"https://meteostat.net/\">Meteostat</a> • "
+            f"<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a></i>\n"
+        )
+    else:
+        source_note = (
+            f"<i>Model hisob-kitobi, stansiyaning bevosita o‘lchovi emas. "
+            f"Ma’lumot vaqti: {show(current.get('time'))} (mahalliy vaqt).</i>\n"
+        )
+
     return (
         f"🌤 <b>{city}</b>\n\n"
         f"<b>{CODES.get(code, 'Ob-havo holati aniqlanmadi')}</b>\n"
@@ -510,20 +525,9 @@ def format_weather(city, data):
         f"{value('temperature_2m_max')}°C\n"
         f"☔ Yog‘ingarchilik ehtimoli: "
         f"{value('precipitation_probability_max')}%\n\n"
-        (
-            f"<i>Joriy ob-havo: eng yaqin stansiya kuzatuvi — "
-            f"{observation.get('station_name') or observation.get('station_id')}, "
-            f"{observation.get('distance_km')} km. "
-            f"Kuzatuv vaqti: {observation.get('observed_at')} UTC.</i>\\n"
-            f"<i><a href=\"https://meteostat.net/\">Meteostat</a> • "
-            f"<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a></i>\\n"
-            if observation else
-            f"<i>Model hisob-kitobi, stansiyaning bevosita o‘lchovi emas. "
-            f"Ma’lumot vaqti: {show(current.get('time'))} (mahalliy vaqt).</i>\\n"
-        )
+        f"{source_note}"
         f"<i>Prognoz: {_attribution(data)}</i>"
     )
-
 
 def format_forecast(city, data, days=7):
     """Render readable hourly + daily Telegram forecasts without inventing values."""
