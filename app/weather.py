@@ -466,10 +466,7 @@ def format_forecast(city, data, days=7):
     observed_time = current.get("time")
     if observed_time:
         lines.append(f"\n🕒 <i>Model yangilanishidagi joriy vaqt: {observed_time}</i>")
-    lines.append(
-        "\n<i>Qiymatlar prognoz modelidan olinadi; bu stansiyaning bevosita o‘lchovi emas.</i>"
-        "
-    )
+    lines.append("\n<i>Qiymatlar prognoz modelidan olinadi; bu stansiyaning bevosita o‘lchovi emas.</i>")
     lines.append(f"<i>{_attribution(data)}</i>")
     return "\n".join(lines)
 
