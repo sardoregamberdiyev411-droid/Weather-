@@ -44,7 +44,11 @@ Guruh shahrini faqat guruh administratori o'zgartira oladi.
 
 ## Aniqlik va saqlash
 
-Ob-havo manbasi Open-Meteo prognoz modeli. Joriy qiymatlar har doim ham meteorologik stansiyadan olingan bevosita kuzatuv emas; bot buni xabarda ko'rsatadi. Cron-job yuborish chastotasini belgilaydi, provayder ma'lumotlari esa o'z yangilanish jadvaliga ega.
+Ob-havo ma'lumotlari ko'p manbali tartibda olinadi: Open-Meteo asosiy prognoz xizmati, u vaqtincha ishlamasa MET Norway zaxira prognozi ishga tushadi. Zaxira xizmatining ma'lumotlari ichki formatga moslashtiriladi; 14 kunlik so'rovda zaxira manbada mavjud bo'lgan kunlargina ko'rsatiladi. Har bir xabarda amaldagi ma'lumot manbasi va CC BY 4.0 litsenziyasi bo'yicha qisqa havola beriladi. Bu manba ko'rsatish litsenziya talabidir; manbani butunlay yashirish mumkin emas.
+
+MET Norway global prognozlarini odatda 6 soatda yangilaydi; bir xil koordinata bo'yicha so'rovlar kamida 3 soat keshlanadi va javobning Expires sarlavhasi uzoqroq muddat belgilasa, o'sha muddatga rioya qilinadi. Open-Meteo va MET Norway prognozlari meteorologik stansiyaning bevosita kuzatuvi yoki rasmiy ogohlantirish o'rnini bosmaydi. Open-Meteo bepul API rejimi notijorat foydalanish uchun; tijorat maqsadida ishlatishdan oldin alohida ruxsat/shartlarni tekshirish kerak.
+
+Cron-job xabar yuborish chastotasini belgilaydi, prognoz ma'lumotlari esa har bir xizmatning o'z yangilanish jadvaliga ega.
 
 Render bepul xizmatidagi fayl tizimi doimiy saqlash kafolatiga ega emas. Xizmat qayta yaratilsa, SQLite bazasidagi ulangan manzillar yo'qolishi mumkin. Barqaror ishlatish uchun doimiy disk yoki tashqi ma'lumotlar bazasi kerak bo'ladi.
 
