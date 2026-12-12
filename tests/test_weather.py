@@ -1,6 +1,10 @@
 import unittest
 
-from app.weather import format_forecast, format_weather
+from app.weather import (
+    format_forecast,
+    format_weather,
+    match_city_districts,
+)
 
 
 def sample_data():
@@ -52,6 +56,53 @@ class WeatherFormatterTests(unittest.TestCase):
         result = format_forecast("Toshkent", sample_data(), 14)
         self.assertIn("14 kunlik prognoz", result)
         self.assertIn("noaniqligi", result)
+
+
+
+class CityDistrictGeocodingTests(unittest.TestCase):
+    def test_accepts_exact_district_name_inside_expected_region(self):
+        matches = [{
+            "name": "Davlatobod tumani",
+            "admin1": "Namangan viloyati",
+            "admin2": "Namangan",
+        }]
+        self.assertEqual(
+            match_city_districts(matches, "Davlatobod tumani", "Namangan viloyati"),
+            matches,
+        )
+
+    def test_accepts_district_in_admin2_inside_expected_region(self):
+        matches = [{
+            "name": "Namangan",
+            "admin1": "Namangan viloyati",
+            "admin2": "Yangi Namangan tumani",
+        }]
+        self.assertEqual(
+            match_city_districts(matches, "Yangi Namangan tumani", "Namangan viloyati"),
+            matches,
+        )
+
+    def test_rejects_same_district_name_in_another_region(self):
+        matches = [{
+            "name": "Davlatobod",
+            "admin1": "Boshqa viloyat",
+            "admin2": "Davlatobod",
+        }]
+        self.assertEqual(
+            match_city_districts(matches, "Davlatobod tumani", "Namangan viloyati"),
+            [],
+        )
+
+    def test_rejects_parent_city_without_district_match(self):
+        matches = [{
+            "name": "Namangan",
+            "admin1": "Namangan viloyati",
+            "admin2": "Namangan tumani",
+        }]
+        self.assertEqual(
+            match_city_districts(matches, "Davlatobod tumani", "Namangan viloyati"),
+            [],
+        )
 
 
 if __name__ == "__main__":
