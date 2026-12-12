@@ -60,6 +60,17 @@ _REGION_ALIASES = {
 
 _AREA_ALIASES = {
     "Ishtixon tumani": ("Ishtikhan", "Ishtikhan District"),
+    "Andijon shahri": ("Andijan",),
+    "Buxoro shahri": ("Bukhara",),
+    "Jizzax shahri": ("Jizzakh",),
+    "Qarshi shahri": ("Karshi",),
+    "Navoiy shahri": ("Navoi",),
+    "Samarqand shahri": ("Samarkand",),
+    "Termiz shahri": ("Termez",),
+    "Farg‘ona shahri": ("Fergana",),
+    "Urganch shahri": ("Urgench",),
+    "Nukus shahri": ("Nukus",),
+    "Toshkent shahri": ("Tashkent",),
 }
 
 
@@ -77,15 +88,16 @@ def _area_name_matches(candidate, catalog_name):
 
 def _region_name_matches(candidate, catalog_region):
     candidate_key = _normalize_name(candidate)
+    for suffix in (" viloyati", " region", " oblasti", " province", " Respublikasi", " shahri", " city"):
+        if str(candidate or "").casefold().endswith(suffix.casefold()):
+            candidate_key = _normalize_name(str(candidate)[:-len(suffix)])
+            break
     aliases = _REGION_ALIASES.get(catalog_region, ())
     accepted = {
         _normalize_name(catalog_region.replace(" viloyati", "").replace(" Respublikasi", "").replace(" shahri", "")),
         *(_normalize_name(alias) for alias in aliases),
     }
-    # Accept an exact administrative label or its explicit English alias.
-    return candidate_key in accepted or any(
-        candidate_key == alias + "region" for alias in accepted if alias
-    )
+    return candidate_key in accepted
 
 
 def match_region_areas(matches, area_name, region_name):
@@ -189,6 +201,10 @@ def match_city_districts(matches, district_name, region_name, city_name):
             continue
 
         parent_city_matches = city_key == admin2 or city_key in admin2
+        city_name_matches = (
+            item_name == city_key
+            or _area_name_matches(item.get("name", ""), city_name + " shahri")
+        )
         district_matches = (
             _area_name_matches(item.get("name", ""), district_name)
             or district_key == admin2
@@ -196,7 +212,7 @@ def match_city_districts(matches, district_name, region_name, city_name):
         )
         if parent_city_matches and _area_name_matches(item.get("name", ""), district_name):
             exact.append(item)
-        elif item_name == city_key and district_matches:
+        elif city_name_matches and district_matches:
             exact.append(item)
 
     return exact
