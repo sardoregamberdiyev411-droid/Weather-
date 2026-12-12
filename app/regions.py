@@ -21,3 +21,28 @@ REGIONS = [
     {"id":"xo","name":"Xorazm viloyati","districts":["Bog‘ot tumani","Gurlan tumani","Qo‘shko‘pir tumani","Urganch tumani","Xazorasp tumani","Tuproqqal’a tumani","Xonqa tumani","Xiva tumani","Shovot tumani","Yangiariq tumani","Yangibozor tumani"],"cities":["Urganch shahri","Xiva shahri"]},
     {"id":"ts","name":"Toshkent shahri","districts":["Uchtepa tumani","Bektemir tumani","Yunusobod tumani","Mirzo Ulug‘bek tumani","Mirobod tumani","Shayxontohur tumani","Olmazor tumani","Sirg‘ali tumani","Yakkasaroy tumani","Yashnobod tumani","Yangihayot tumani","Chilonzor tumani"],"cities":[]},
 ]
+
+def area_menu_options(region):
+    """Return selectable city/district entries and nested city-district menus.
+
+    Each city remains directly selectable, even when it also contains
+    separately selectable internal districts.
+    """
+    options = []
+    cities = region["cities"]
+    districts = region["districts"]
+    nested = region.get("city_districts", {})
+
+    for index, name in enumerate(cities):
+        options.append(("area", index, name))
+        if name in nested and nested[name]:
+            options.append(
+                ("citydistricts", index, f"{name} — ichki tumanlari")
+            )
+
+    offset = len(cities)
+    for index, name in enumerate(districts, start=offset):
+        options.append(("area", index, name))
+
+    return options
+\n
