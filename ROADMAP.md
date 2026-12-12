@@ -38,7 +38,7 @@ TheWeatherUz'ni O'zbekiston hududlariga mos, Telegram-first ob-havo platformasig
 - Qoraqalpog'iston Respublikasi uchun: respublika → uning tumanlari va tegishli shaharlar.
 - Har bir tuman va shahar alohida tanlanadi; nomdosh joylar boshqa viloyatlardan aralashtirilmaydi.
 - Samarqand shahri va Samarqand tumani, Kattaqo'rg'on shahri va Kattaqo'rg'on tumani alohida birliklar bo'ladi.
-- SIATning 2026-yil 12-iyunda yangilangan 2.01.01.0036 'Tumanlar' jadvali asosiy tekshiruv manbasi: https://siat.stat.uz/data/307/ . Unda respublika bo‘yicha 177 ko‘rsatkichi bor; joriy bot katalogida 175 ta nomlangan tuman yozuvi bor. Namangan shahri qatorida 2 ta ichki birlik hisoblangan, ammo jadval ularning nomlarini bermaydi; MHOBT bo‘yicha nomlari tasdiqlanmaguncha taxmin qilib qo‘shilmaydi.
+- SIATning 2026-yil 12-iyunda yangilangan 2.01.01.0036 'Tumanlar' jadvali asosiy tekshiruv manbasi: https://siat.stat.uz/data/307/ . Unda respublika bo‘yicha 177 ko‘rsatkichi bor; joriy bot katalogida 175 ta nomlangan tuman yozuvi bor. SIAT jadvali shahar ichidagi tumanlar nomlarini bermaydi. Namangan shahri tarkibidagi Davlatobod va Yangi Namangan tumanlari hukumat portali hamda tegishli rasmiy hujjatlar orqali alohida tasdiqlangan; ular `city_districts` ichida saqlanadi va viloyat tumanlari ro‘yxatiga qo‘shilmaydi. Manbalar: https://gov.uz/oz/namangan/departments/regional va https://gov.uz/oz/namangancity/departments/regional .
 - Har bir yozuvda yagona MHOBT kodi, ota-hudud kodi, birlik turi, nomi va ob-havo koordinatasi saqlanishi kerak.
 - Geokodlash natijasi tanlangan ota-hududga mosligi tekshirilgandan keyingina qabul qilinadi.
 - Qidiruv ham qo'shiladi, lekin u bosqichma-bosqich ro'yxat tanlashning o'rnini bosmaydi.
