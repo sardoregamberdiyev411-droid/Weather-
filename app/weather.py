@@ -1,5 +1,10 @@
 import aiohttp
+import logging
 import unicodedata
+
+from .weather_sources import get_met_weather
+
+log = logging.getLogger("theweatheruz.weather")
 
 GEO = "https://geocoding-api.open-meteo.com/v1/search"
 API = "https://api.open-meteo.com/v1/forecast"
@@ -172,60 +177,96 @@ async def get_weather(lat, lon):
             "timezone": "auto",
         }
 
-        timeout = aiohttp.ClientTimeout(total=25, connect=10)
-        async with _WEATHER_SEMAPHORE:
-            async with aiohttp.ClientSession(timeout=timeout) as session:
-                for attempt in range(4):
-                    try:
-                        async with session.get(API, params=params) as response:
-                            if response.status == 429 or response.status >= 500:
-                                if attempt == 3:
-                                    response.raise_for_status()
-                                retry_after = response.headers.get("Retry-After")
-                                try:
-                                    delay = float(retry_after) if retry_after else 2 ** attempt
-                                except ValueError:
-                                    delay = 2 ** attempt
-                                await asyncio.sleep(min(max(delay, 1), 30))
-                                continue
-                            response.raise_for_status()
-                            data = await response.json()
-                            _WEATHER_CACHE[cache_key] = {
-                                "saved_at": time.monotonic(),
-                                "data": data,
-                            }
-                            return data
-                    except (aiohttp.ClientError, asyncio.TimeoutError):
-                        if attempt == 3:
-                            raise
-                        await asyncio.sleep(min(2 ** attempt, 8))
+        try:
+            timeout = aiohttp.ClientTimeout(total=25, connect=10)
+            async with _WEATHER_SEMAPHORE:
+                async with aiohttp.ClientSession(timeout=timeout) as session:
+                    for attempt in range(4):
+                        try:
+                            async with session.get(API, params=params) as response:
+                                if response.status == 429 or response.status >= 500:
+                                    if attempt == 3:
+                                        response.raise_for_status()
+                                    retry_after = response.headers.get("Retry-After")
+                                    try:
+                                        delay = float(retry_after) if retry_after else 2 ** attempt
+                                    except ValueError:
+                                        delay = 2 ** attempt
+                                    await asyncio.sleep(min(max(delay, 1), 30))
+                                    continue
+                                response.raise_for_status()
+                                data = await response.json()
+                                if not isinstance(data, dict) or not data.get("current"):
+                                    raise ValueError("Asosiy ob-havo xizmati to‘liq ma’lumot qaytarmadi")
+                                data["_provider"] = "Open-Meteo"
+                                _WEATHER_CACHE[cache_key] = {
+                                    "saved_at": time.monotonic(),
+                                    "data": data,
+                                }
+                                return data
+                        except (aiohttp.ClientError, asyncio.TimeoutError):
+                            if attempt == 3:
+                                raise
+                            await asyncio.sleep(min(2 ** attempt, 8))
+    
+            raise RuntimeError("Ob-havo xizmatidan javob olinmadi")
+        except asyncio.CancelledError:
+            raise
+        except Exception as primary_error:
+            log.warning("Primary forecast provider unavailable; trying backup provider: %s", primary_error)
+            try:
+                data = await get_met_weather(lat, lon)
+            except Exception:
+                log.exception("Backup forecast provider also failed")
+                raise primary_error
+            _WEATHER_CACHE[cache_key] = {
+                "saved_at": time.monotonic(),
+                "data": data,
+            }
+            return data
 
-        raise RuntimeError("Ob-havo xizmatidan javob olinmadi")
+
+def _attribution(data):
+    provider = data.get("_provider", "Open-Meteo")
+    if provider == "MET Norway":
+        return (
+            '<a href="https://api.met.no/">MET Norway ma’lumotlari asosida</a> • '
+            '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> • moslashtirilgan'
+        )
+    return (
+        '<a href="https://open-meteo.com/">Open-Meteo ob-havo ma’lumoti</a> • '
+        '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> • moslashtirilgan'
+    )
 
 
 def format_weather(city, data):
     current = data.get("current", {})
     daily = data.get("daily", {})
     code = current.get("weather_code")
+    feels_like = current.get("apparent_temperature")
+    feels_text = f" (his qilinishi {feels_like}°C)" if feels_like is not None else ""
+
+    def show(value):
+        return "—" if value is None else value
 
     def value(key):
-        return (daily.get(key) or ["—"])[0]
+        values = daily.get(key) or ["—"]
+        return show(values[0])
 
     return (
         f"🌤 <b>{city}</b>\n\n"
         f"<b>{CODES.get(code, 'Ob-havo holati aniqlanmadi')}</b>\n"
-        f"🌡 Harorat: <b>{current.get('temperature_2m', '—')}°C</b> "
-        f"(his qilinishi {current.get('apparent_temperature', '—')}°C)\n"
-        f"💧 Namlik: {current.get('relative_humidity_2m', '—')}%\n"
-        f"💨 Shamol: {current.get('wind_speed_10m', '—')} km/soat\n"
-        f"🌧 Yog‘ingarchilik: {current.get('precipitation', '—')} mm\n"
+        f"🌡 Harorat: <b>{show(current.get('temperature_2m'))}°C</b> "
+        f"{feels_text}\n"
+        f"💧 Namlik: {show(current.get('relative_humidity_2m'))}%\n"
+        f"💨 Shamol: {show(current.get('wind_speed_10m'))} km/soat\n"
+        f"🌧 Yog‘ingarchilik: {show(current.get('precipitation'))} mm\n"
         f"📈 Bugun: {value('temperature_2m_min')}°C / "
         f"{value('temperature_2m_max')}°C\n"
         f"☔ Yog‘ingarchilik ehtimoli: "
         f"{value('precipitation_probability_max')}%\n\n"
-        f"<i>Model ma’lumoti • {current.get('time', '—')} (mahalliy vaqt). "
-        "Manba: Open-Meteo.</i>\n"
-        "<i>Bu bevosita meteorologik stansiya kuzatuvi bo‘lmasligi mumkin.</i>"
+        f"<i>Hisoblangan ma’lumot • {show(current.get('time'))} (mahalliy vaqt).</i>\n"
+        f"<i>{_attribution(data)}</i>"
     )
 
 
@@ -234,7 +275,13 @@ def format_forecast(city, data, days=7):
     current = data.get("current", {})
     hourly = data.get("hourly", {})
     daily = data.get("daily", {})
-    lines = [f"📅 <b>{city} — {days} kunlik prognoz</b>"]
+    daily_times = daily.get("time") or []
+    available_days = min(days, len(daily_times)) if daily_times else 0
+    shown_days = available_days if available_days and available_days < days else days
+    lines = [f"📅 <b>{city} — {shown_days} kunlik prognoz</b>"]
+
+    def show(value):
+        return "—" if value is None else value
 
     times = hourly.get("time") or []
     now = str(current.get("time") or "")
@@ -251,11 +298,10 @@ def format_forecast(city, data, days=7):
             code = (hourly.get("weather_code") or [])[i]
             description = CODES.get(code, "—")
             lines.append(
-                f"{hour} • {temp}°C • {description} • "
-                f"yog‘in {rain}% • shamol {wind} km/soat"
+                f"{hour} • {show(temp)}°C • {description} • "
+                f"yog‘in {show(rain)}% • shamol {show(wind)} km/soat"
             )
 
-    daily_times = daily.get("time") or []
     if daily_times:
         lines.append("\n<b>🗓 Kunlik prognoz</b>")
         count = min(days, len(daily_times))
@@ -271,17 +317,18 @@ def format_forecast(city, data, days=7):
             sunrise = str(sunrise)[-5:] if sunrise else "—"
             sunset = str(sunset)[-5:] if sunset else "—"
             lines.append(
-                f"{date}: {CODES.get(code, '—')}, {low}…{high}°C, "
-                f"yog‘in {rain}% ({amount} mm), quyosh {sunrise}/{sunset}"
+                f"{date}: {CODES.get(code, '—')}, {show(low)}…{show(high)}°C, "
+                f"yog‘in {show(rain)}% ({show(amount)} mm), quyosh {sunrise}/{sunset}"
             )
+
+    if len(daily_times) < days:
+        lines.append(f"\n<i>Hozircha {len(daily_times)} kun uchun prognoz mavjud.</i>")
 
     if days > 7:
         lines.append(
             "\n<i>Eslatma: 8–14 kunlik prognozning noaniqligi "
             "odatda yuqoriroq bo‘ladi.</i>"
         )
-    lines.append(
-        "\n<i>Manba: Open-Meteo model prognozi. "
-        "Stansiyaning bevosita kuzatuvi yoki rasmiy ogohlantirish emas.</i>"
-    )
+    lines.append("\n<i>Prognoz hisob-kitoblariga asoslangan; rasmiy ogohlantirish emas.</i>")
+    lines.append(f"<i>{_attribution(data)}</i>")
     return "\n".join(lines)
