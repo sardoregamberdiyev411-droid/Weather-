@@ -460,11 +460,18 @@ async def show_map(message: Message):
         f"Koordinatalar: {destination['lat']:.5f}, {destination['lon']:.5f}",
         parse_mode="HTML",
     )
-    await bot.send_location(
-        message.chat.id,
-        latitude=destination["lat"],
-        longitude=destination["lon"],
+    # Never push a Telegram location pin automatically. Keep map access
+    # as an explicit link that appears only after the user sends /map.
+    map_url = (
+        "https://www.google.com/maps?q="
+        f"{destination['lat']:.6f},{destination['lon']:.6f}"
     )
+    log.info(
+        "Map link requested: chat_id=%s message_id=%s",
+        message.chat.id,
+        message.message_id,
+    )
+    await message.answer(f"🧭 Xaritani ochish: {map_url}")
 
 
 @dp.message(Command("coords"))
